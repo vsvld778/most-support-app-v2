@@ -163,13 +163,13 @@
   const categories=[{name:'Ваши дела',ids:['plan','documents','help','nearby','offline']},{name:'Работа и деньги',ids:['work','offers','contract','skills']},{name:'Семья и жизнь',ids:['family','housing','learning','journey']},{name:'Поддержка',ids:['voice','safety','aid']}];
   const descriptions={plan:'Понятные шаги для вашей ситуации',documents:'Сроки и документы под рукой',help:'История, материалы и следующий шаг',nearby:'Официальные сервисы и план встреч',offline:'Важное доступно без интернета',work:'Смены, выплаты и расчёт недоплаты',offers:'Сколько останется после расходов',contract:'Разобраться перед подписью',skills:'Ваш опыт и подтверждения',family:'Общие заботы, отдельные планы',housing:'Заселение, имущество и залог',learning:'Русский для жизни, по 5 минут',journey:'До поездки и после приезда',voice:'Расскажите о своей ситуации',safety:'Проверить подозрительное предложение',aid:'Подготовить заявку на поддержку'};
   const titles={home:'Мои обращения',services:'Все сервисы',chat:'Чат с поддержкой',profile:'Мой профиль'};
-  const navigation=[['home','chat','Мои обращения','Обращения'],['services','grid','Все сервисы','Сервисы'],['chat','headphones','Чат с поддержкой','Чат'],['profile','user','Профиль','Профиль']];
+  const navigation=[['home','chat','Мои обращения','Обращения'],['services','grid','Все сервисы','Сервисы'],['chat','headphones','Чат с поддержкой','Чат с поддержкой'],['profile','user','Профиль','Профиль']];
   const isHome = () => route === 'home' || route === 'help';
   function navItems(mobile) {
     return navigation.map(([id,ico,title,short]) => {
       const active = id === 'home' ? isHome() : route === id;
       const href = `#${id}`;
-      return `<a href="${href}" ${id === 'chat' ? 'aria-label="Чат с поддержкой"' : ''} class="${mobile ? '' : 'nav-item'} ${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}>${icon(ico)}<span>${mobile ? short : title}</span></a>`;
+      return `<a href="${href}" ${id === 'chat' ? 'data-nav="chat"' : ''} class="${mobile ? '' : 'nav-item'} ${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}>${icon(ico)}<span>${mobile ? short : title}</span></a>`;
     }).join('');
   }
   const brand=()=>`<a class="brand" href="#home" aria-label="Мост поддержки — главная"><img src="assets/logo-mark.webp" alt="" width="40" height="44"><span><strong>Мост<br>поддержки</strong><small>Рядом. На каждом шаге.</small></span></a>`;

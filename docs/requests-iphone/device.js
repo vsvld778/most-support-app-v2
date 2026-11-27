@@ -5,7 +5,10 @@ const app = viewport.querySelector('iframe');
 function openLinkedChat() {
   const staffPreview = new URLSearchParams(location.search).get('view') === 'staff';
   if (staffPreview || location.hash === '#chat') {
-    app.src = staffPreview ? './app/?view=staff#chat' : './app/#chat';
+    const target = new URL(app.src);
+    if (staffPreview) target.searchParams.set('view', 'staff');
+    target.hash = 'chat';
+    if (app.src !== target.href) app.src = target.href;
   }
 }
 openLinkedChat();
