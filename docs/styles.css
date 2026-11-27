@@ -53,6 +53,9 @@ dialog{border:1px solid var(--line);border-radius:28px;width:min(620px,calc(100%
 .request-load { color: var(--muted); margin-top: 16px; }
 .request-load .btn { margin-inline-start: 6px; }
 @media (max-width: 760px) {
+  .bottom-nav a { justify-content: flex-start; text-align: center; }
+  .bottom-nav a[data-nav="chat"] { flex-grow: 1.45; }
+  .bottom-nav a span { text-wrap: balance; }
   .requests-home { padding: 23px 19px 10px; border-radius: 19px; }
   .requests-home h1 { font-size: clamp(30px, 8vw, 38px); }
   .requests-home .btn { justify-content: center; white-space: normal; text-align: center; min-height: 46px; }
