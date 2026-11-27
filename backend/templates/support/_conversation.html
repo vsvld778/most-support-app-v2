@@ -1,0 +1,35 @@
+{% url 'login' as login_url %}
+<section class="support-dialog" aria-label="Переписка" data-chat-thread data-url="{{ messages_url }}" data-actor="{{ actor_id }}" data-side="{% if staff_view %}staff{% else %}user{% endif %}"{% if historical_page %} data-history{% endif %}>
+  {% if chat.is_test or intake_mode == 'test' %}<p class="support-notice">Учебный чат. Используйте только вымышленные данные.</p>{% endif %}
+  {% if previous_url %}<p class="support-history"><a href="{{ previous_url }}">Показать предыдущие сообщения</a></p>{% endif %}
+  <div class="support-stream" aria-label="Сообщения" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+    {% for entry in chat_messages %}
+    <article class="support-message {% if entry.from_staff %}support-from-staff{% else %}support-from-user{% endif %}" data-message-id="{{ entry.id }}">
+      <div class="support-byline"><strong>{% if entry.from_staff %}Сотрудник фонда{% elif staff_view %}Заявитель{% else %}Вы{% endif %}</strong><time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'d.m.Y, H:i' }}</time></div>
+      <p dir="auto" data-no-translate>{{ entry.body }}</p>
+    </article>
+    {% empty %}
+    <p class="support-empty" data-chat-empty>Здесь появится ваша переписка.</p>
+    {% endfor %}
+  </div>
+  {% if historical_page %}<p class="support-history"><a href="{{ messages_url }}">К последним сообщениям</a></p>{% else %}
+  <p class="support-notice" data-chat-closed role="status"{% if can_send %} hidden{% endif %}>{{ closed_reason }}</p>
+  <form class="support-compose" action="{{ messages_url }}" method="post" data-chat-form{% if not can_send %} hidden{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="actor_id" value="{{ actor_id }}"><input type="hidden" name="submission_id" value="{{ submission_id }}">
+    {% if error %}<p id="chat-error" class="support-error" role="alert">{{ error }}</p>{% endif %}
+    <label for="chat-body">Сообщение</label>
+    <textarea id="chat-body" name="body" rows="3" maxlength="2000" required{% if error %} aria-describedby="chat-error"{% endif %}>{{ body }}</textarea>
+    {% if not staff_view %}
+    <label class="support-consent" data-chat-consent{% if not needs_consent %} hidden{% endif %}>
+      <input type="checkbox" name="consent"{% if needs_consent %} required{% else %} disabled{% endif %}>
+      {% if intake_mode == 'test' %}<span>Я использую вымышленные данные.</span>{% else %}
+      <span>Я соглашаюсь на обработку данных для ответа на мой вопрос.{% if policy_url %} <a href="{{ policy_url }}" target="_blank" rel="noopener">Политика обработки данных</a>{% endif %}</span>{% endif %}
+    </label>
+    {% endif %}
+    <button type="submit">Отправить</button>
+  </form>
+  {% endif %}
+  <p class="support-update" role="status" data-chat-status hidden></p>
+  <p class="support-notice" data-chat-expired hidden><a href="{{ login_url }}?next={{ messages_url|urlencode }}">Войти в кабинет</a></p>
+</section>

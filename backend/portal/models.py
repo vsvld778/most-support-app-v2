@@ -233,6 +233,37 @@ class RateLimitBucket(models.Model):
 from .organization_models import (OrganizationWorkspace, OrganizationRequest, OrganizationRequestMessage, OrganizationEvent)  # noqa: E402,F401
 
 
+
+class SupportChat(models.Model):
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="support_chats")
+    is_test = models.BooleanField(default=False)
+    policy_version = models.CharField(max_length=120)
+    consented_at = models.DateTimeField()
+    awaiting_reply = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "is_test"], name="unique_owner_chat_per_mode")
+        ]
+
+
+class SupportChatMessage(models.Model):
+    chat = models.ForeignKey(SupportChat, related_name="messages", on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    from_staff = models.BooleanField()
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    submission_id = models.UUIDField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["chat", "author", "submission_id"], name="unique_chat_message_retry")
+        ]
+        indexes = [models.Index(fields=["chat", "id"], name="chat_message_cursor")]
+
+
 class UserWorkspace(models.Model):
     """Private preparation data, never interpreted as staff/case permissions."""
     owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace")

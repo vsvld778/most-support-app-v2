@@ -1,0 +1,72 @@
+.support-page { max-width: 46rem; }
+.support-page h1 { overflow-wrap: anywhere; margin-bottom: .4rem; }
+.support-intro { margin: 0 0 1.25rem; color: var(--muted); }
+.support-dialog { min-width: 0; }
+.support-stream {
+  display: flex; flex-direction: column; gap: .7rem; overflow-y: auto;
+  min-height: 5.5rem; max-height: min(48vh, 32rem); max-height: min(48dvh, 32rem);
+  padding: .9rem; border-block: 1px solid var(--line); scrollbar-gutter: stable;
+  overflow-anchor: none;
+}
+.support-message {
+  max-width: 85%; min-width: 0; align-self: flex-start; padding: .65rem .9rem;
+  background: var(--ms-theme-panel, var(--white, #fff)); border: 1px solid var(--line);
+  border-radius: .9rem .9rem .9rem .2rem; color: var(--ink);
+}
+[data-side="user"] .support-from-user,
+[data-side="staff"] .support-from-staff {
+  align-self: flex-end; border-radius: .9rem .9rem .2rem .9rem;
+  background: var(--ms-theme-selected, var(--soft, #eaf0e9));
+}
+.support-byline { display: flex; flex-wrap: wrap; gap: .2rem .75rem; align-items: baseline; font-size: .8rem; }
+.support-byline time, .support-inbox-row time { color: var(--muted); font-size: .8rem; }
+.support-message p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; margin: .25rem 0 0; }
+.support-empty { margin: auto; color: var(--muted); font-size: .92rem; }
+.support-compose { display: grid; gap: .55rem; margin-top: 1.05rem; }
+.support-compose > label { font-size: .95rem; font-weight: 600; }
+.support-compose textarea {
+  display: block; width: 100%; min-height: 4.8rem; margin: 0; padding: .65rem .8rem;
+  background: var(--ms-theme-panel, var(--white, #fff)); border: 1px solid var(--line);
+  color: var(--ink); font: inherit; border-radius: .65rem; resize: vertical;
+}
+.support-compose > .support-consent {
+  display: flex; align-items: flex-start; gap: .55rem; font-size: .9rem; font-weight: 400; line-height: 1.4;
+}
+.support-consent input { width: 1.1rem; height: 1.1rem; flex: none; margin: .12rem 0 0; }
+.support-compose button {
+  justify-self: end; min-height: 44px; padding: .6rem 1.1rem; border: none;
+  background: #086b73; color: #fff; font: inherit; font-weight: 650; border-radius: .7rem;
+}
+.support-history, .support-update { margin: .6rem 0; font-size: .9rem; }
+.support-notice, .support-error {
+  margin: .85rem 0; padding: .65rem .85rem; background: var(--ms-theme-soft, var(--soft)); border-radius: .6rem;
+}
+.support-error { color: var(--danger, #8e3445); }
+.support-dialog [hidden], .support-inbox [hidden] { display: none; }
+.support-inbox { max-width: 60rem; }
+.support-inbox-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 11rem 9rem; gap: .55rem 1rem;
+  align-items: center; padding: .85rem; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line);
+}
+.support-inbox-row:hover { background: var(--soft); }
+.support-inbox-row strong { overflow-wrap: anywhere; }
+.support-app-nav { display: none; }
+@media (max-width: 720px) {
+  .support-inbox-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .support-inbox-row strong { grid-column: 1 / -1; }
+  .support-stream { padding-inline: .2rem; }
+  .support-message { max-width: 92%; }
+  .support-app-nav {
+    position: fixed; z-index: 5; bottom: max(.55rem, env(safe-area-inset-bottom)); inset-inline: .55rem;
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: .28rem;
+    background: var(--ms-theme-panel); border: 1px solid var(--line); border-radius: 1.2rem;
+    box-shadow: 0 4px 24px #183c3517;
+  }
+  .support-app-nav a {
+    min-width: 0; min-height: 46px; display: grid; justify-items: center; align-content: center; gap: .14rem;
+    color: var(--muted); font-size: .7rem; line-height: 1.1; text-decoration: none;
+  }
+  .support-app-nav a[aria-current] { background: var(--ms-theme-selected); color: var(--teal); border-radius: .9rem; font-weight: 650; }
+  .support-app-nav svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  body:has(.support-app-nav) { padding-bottom: calc(4.2rem + env(safe-area-inset-bottom)); }
+}

@@ -9,6 +9,17 @@ def memberships(user):
     return StaffMembership.objects.filter(user=user, active=True)
 
 
+def chat_operators():
+    return StaffMembership.objects.filter(active=True, user__is_active=True, team__slug=INTAKE_TEAM,
+        role__in=[StaffMembership.Role.COORDINATOR, StaffMembership.Role.LEAD])
+
+
+def has_chat_desk(user):
+    return user.is_authenticated and user.is_active and (
+        user.is_superuser or chat_operators().filter(user=user).exists()
+    )
+
+
 def has_desk(user):
     return user.is_authenticated and user.is_active and (user.is_superuser or memberships(user).exists())
 

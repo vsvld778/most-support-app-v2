@@ -1,0 +1,11 @@
+{% extends 'staff/base.html' %}
+{% block title %}Чаты поддержки{% endblock %}
+{% block extra_head %}{% include 'support/_assets.html' %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'staff_queue' %}">Очередь центра</a></p>
+<h1>Чаты поддержки</h1>
+<div class="support-inbox" data-chat-inbox data-actor="{{ actor_id }}">
+  {% include 'support/_inbox_list.html' %}
+  <p class="support-update" role="status" data-chat-status hidden></p>
+</div>
+{% endblock %}

@@ -238,7 +238,7 @@ class AuthenticationTests(TestCase):
         self.assertNotEqual(user.password, "Synthetic-long-password-472!")
 
     def test_signup_continues_the_selected_application_route(self):
-        for index, destination in enumerate(("/app/", reverse("case_create"))):
+        for index, destination in enumerate(("/app/", reverse("case_create"), reverse("support_chat"))):
             with self.subTest(destination=destination):
                 page = self.client.get(reverse("signup"), {"next": destination})
                 self.assertContains(page, f'name="next" value="{destination}"')

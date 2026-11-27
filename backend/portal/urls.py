@@ -1,9 +1,12 @@
 from django.urls import path
 from django.views.generic import RedirectView
-from . import mobile_cases, staff_views, editorial_views, views, organization_api, organization_ui, platform_views, workspace_api
+from . import support_chat, mobile_cases, staff_views, editorial_views, views, organization_api, organization_ui, platform_views, workspace_api
 
 urlpatterns = [
     path("staff/", staff_views.queue, name="staff_queue"),
+    path("support/chat/", support_chat.applicant_chat, name="support_chat"),
+    path("staff/chat/", support_chat.staff_queue, name="staff_chat_queue"),
+    path("staff/chat/<uuid:public_id>/", support_chat.staff_chat, name="staff_chat_detail"),
     path("staff/<str:kind>/<uuid:public_id>/", staff_views.case_detail, name="staff_case"),
     path("api/v2/cases/", mobile_cases.inbox, name="mobile_cases"),
     path("api/v2/cases/<uuid:public_id>/", mobile_cases.detail, name="mobile_case"),

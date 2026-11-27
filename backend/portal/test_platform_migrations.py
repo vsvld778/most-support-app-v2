@@ -12,6 +12,10 @@ class PlatformMigrationTests(TransactionTestCase):
         executor.migrate([target])
         return executor.loader.project_state([target]).apps
 
+    def restore_schema(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
     def test_existing_v2_workspace_survives_upgrade(self):
         self.migrate(self.initial)
         try:
@@ -26,7 +30,7 @@ class PlatformMigrationTests(TransactionTestCase):
             self.assertEqual(retained.data, workspace.data)
             self.assertTrue(upgraded.get_model("portal", "FeatureSetting").objects.filter(pk="personal.plan").exists())
         finally:
-            self.migrate(self.unified)
+            self.restore_schema()
 
     def test_existing_organization_data_survives_upgrade(self):
         self.migrate(self.initial)
@@ -44,4 +48,4 @@ class PlatformMigrationTests(TransactionTestCase):
             self.assertTrue(upgraded.get_model("portal", "OrganizationRequest").objects.filter(
                 pk=item.pk, public_id=item.public_id, organization_id=organization.pk).exists())
         finally:
-            self.migrate(self.unified)
+            self.restore_schema()

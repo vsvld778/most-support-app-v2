@@ -43,7 +43,7 @@ def sandbox_csrf_failure(request, reason=""):
     query = {"retry": "1"}
     next_url = request.POST.get("next")
     destinations = {
-        reverse("staff_queue"), reverse("partner_dashboard"), reverse("dashboard"),
+        reverse("staff_queue"), reverse("partner_dashboard"), reverse("dashboard"), reverse("support_chat"),
         f"{settings.STAFF_BASE}/app/",
     }
     if next_url in destinations:
@@ -61,7 +61,7 @@ def home(request):
 @require_http_methods(["GET", "POST"])
 def signup(request):
     destination = request.POST.get("next") if request.method == "POST" else request.GET.get("next")
-    if destination not in {f'{getattr(settings, "STAFF_BASE", "")}/app/', reverse("case_create")}:
+    if destination not in {f'{getattr(settings, "STAFF_BASE", "")}/app/', reverse("case_create"), reverse("support_chat")}:
         destination = ""
     if request.user.is_authenticated:
         return redirect(destination or "dashboard")

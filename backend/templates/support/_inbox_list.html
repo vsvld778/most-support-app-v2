@@ -1,0 +1,16 @@
+<div data-chat-list data-actor="{{ actor_id }}">
+  <div class="records">
+    {% for thread in chats %}
+    <a class="support-inbox-row" href="{% url 'staff_chat_detail' thread.public_id %}">
+      <strong>{{ thread.owner.display_name|default:"Заявитель" }}</strong>
+      <span>{% if thread.is_test %}Учебный чат · {% endif %}{% if thread.awaiting_reply %}Ожидает ответа{% else %}Ответ отправлен{% endif %}</span>
+      <time datetime="{{ thread.updated_at|date:'c' }}">{{ thread.updated_at|date:'d.m.Y, H:i' }}</time>
+    </a>
+    {% empty %}<p class="panel">Пока нет диалогов.</p>{% endfor %}
+  </div>
+  {% if chats.has_other_pages %}<nav class="tabs" aria-label="Страницы диалогов">
+    {% if chats.has_previous %}<a rel="prev" href="?page={{ chats.previous_page_number }}">Назад</a>{% endif %}
+    <span>Страница {{ chats.number }}</span>
+    {% if chats.has_next %}<a rel="next" href="?page={{ chats.next_page_number }}">Далее</a>{% endif %}
+  </nav>{% endif %}
+</div>

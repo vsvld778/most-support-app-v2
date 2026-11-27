@@ -2,6 +2,7 @@
 {% block content %}
 <div class="heading"><div><h1>Очередь центра</h1><p>Обращения мигрантов и заявки организаций</p></div>
 {% if desk_groups %}<ul class="teams" aria-label="Ваши команды">{% for group in desk_groups %}<li>{{ group.team.name }} · {{ group.get_role_display }}</li>{% endfor %}</ul>{% endif %}</div>
+{% if has_chat_desk %}<p><a href="{% url 'staff_chat_queue' %}">Чаты поддержки</a></p>{% endif %}
 <nav class="tabs" aria-label="Вид очереди">
 {% for key, label in views %}<a href="?view={{ key }}{% if kind %}&amp;kind={{ kind|urlencode }}{% endif %}{% if term %}&amp;q={{ term|urlencode }}{% endif %}"{% if key == selection %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </nav>

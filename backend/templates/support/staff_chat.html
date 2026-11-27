@@ -1,0 +1,11 @@
+{% extends 'staff/base.html' %}
+{% block title %}Диалог с заявителем{% endblock %}
+{% block extra_head %}{% include 'support/_assets.html' %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'staff_chat_queue' %}">Чаты поддержки</a></p>
+<div class="support-page">
+  <h1>{{ chat.owner.display_name|default:"Заявитель" }}</h1>
+  <p class="support-intro">Переписка с заявителем</p>
+  {% include 'support/_conversation.html' with staff_view=True %}
+</div>
+{% endblock %}
