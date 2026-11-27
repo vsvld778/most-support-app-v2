@@ -10,7 +10,6 @@
   const field = (M, label, name, value = '', options = {}) => `<label class="field">${h(M,label)}${options.area ? `<textarea name="${name}" rows="${options.rows || 4}" maxlength="${options.max || 12000}" ${options.required?'required':''} placeholder="${h(M,options.placeholder || '')}">${h(M,value)}</textarea>` : `<input name="${name}" type="${options.type || 'text'}" value="${h(M,value)}" maxlength="${options.max || 200}" ${options.required?'required':''} ${options.type==='date'?'':'autocomplete="off"'} placeholder="${h(M,options.placeholder || '')}">`}${options.hint?`<span class="field-hint">${h(M,options.hint)}</span>`:''}</label>`;
   const button = (M, label, action, id, style = 'light', icon = 'arrow') => `<button type="button" class="btn ${style}" data-action="${action}" ${id?`data-id="${h(M,id)}"`:''}>${h(M,label)}${M.icon(icon)}</button>`;
   const heading = (title, subtitle) => `<div class="page-heading"><div><h2>${title}</h2><p class="subtitle">${subtitle}</p></div></div>`;
-  const empty = (M,title,description,action,label) => `<div class="panel empty">${M.icon('chat')}<h2>${title}</h2><p>${description}</p>${M.button(label,action,'plus')}</div>`;
   const filesField = `<label class="field">Прикрепить материалы<input type="file" name="files" multiple accept="image/*,audio/*,.pdf,.txt"><span class="field-hint">До 10 МБ на файл. Файлы хранятся в браузере на этом устройстве.</span></label>`;
   async function storeFiles(M, fd) {
     const selected = fd.getAll('files').filter(file => file && typeof file !== 'string' && file.size > 0);
@@ -36,33 +35,121 @@
     item.events ||= []; item.files ||= []; item.shareLog ||= []; item.status ||= 'draft'; item.owner ||= ''; item.nextStep ||= ''; item.due ||= ''; item.created ||= now();
     return item;
   }
+  function newDraft(M, input) {
+    return normaliseCase({id:M.uid(),title:String(input.title || 'Моё обращение').slice(0,160),topic:String(input.topic || 'Другая ситуация').slice(0,100),text:String(input.text || '').slice(0,20000),created:now(),updated:now(),status:'draft',files:input.files || []});
+  }
   function createDraft(M, input) {
-    const item = normaliseCase({id:M.uid(),title:String(input.title || 'Моё обращение').slice(0,160),topic:String(input.topic || 'Другая ситуация').slice(0,100),text:String(input.text || '').slice(0,20000),created:now(),updated:now(),status:'draft',files:input.files || []});
+    const item = newDraft(M,input);
     M.data('help').cases.unshift(item); M.save(); return item;
   }
   function caseText(M, item, selected = {description:true,steps:true,notes:true,files:true}, recipient = '') {
     return ['МОСТ ПОДДЕРЖКИ · ПОДГОТОВКА К ОБРАЩЕНИЮ', `Тема: ${item.title}`, `Категория: ${item.topic}`, `Создано: ${M.date(item.created.slice(0,10))}`, recipient ? `Для: ${recipient}` : '', 'Документ подготовлен пользователем. Приложение не отправляло его специалистам.', selected.description ? '\nМОЯ СИТУАЦИЯ\n'+item.text : '', selected.steps ? `\nМОИ СЛЕДУЮЩИЕ ДЕЙСТВИЯ\n${item.nextStep || 'Не указаны'}\nПлановая дата: ${item.due || 'Не указана'}\nКонтакт для самостоятельного обращения: ${item.owner || 'Не указан'}` : '', selected.notes ? '\nМОИ ЗАМЕТКИ И ДЕЙСТВИЯ\n'+item.events.map(e=>`${e.at.slice(0,10)} · ${e.kind === 'action'?'Действие':'Заметка'}: ${e.text}`).join('\n') : '', selected.files ? '\nСПИСОК МАТЕРИАЛОВ (файлы передаются отдельно)\n'+item.files.map(f=>f.name).join('\n') : ''].filter(Boolean).join('\n');
   }
   function caseEditor(M, item) {
-    M.modal(item ? 'Изменить черновик' : 'Подготовить обращение', `<form data-form="help:case"><input type="hidden" name="id" value="${h(M,item?.id || '')}">${field(M,'Коротко о вопросе','title',item?.title,{required:true,max:160,placeholder:'Например, не выплатили часть зарплаты'})}<label class="field">Тема<select name="topic">${topics.map(t=>`<option ${item?.topic===t?'selected':''}>${h(M,t)}</option>`).join('')}</select></label>${field(M,'Что произошло и какой помощи вы ждёте','text',item?.text,{area:true,required:true,max:20000,placeholder:'Опишите факты и важные даты. Можно начать с пары предложений.'})}${filesField}<div class="notice">${M.storageMode === 'account' ? 'Черновик сохранится в вашем личном кабинете.' : 'Черновик сохранится на этом устройстве.'} ${M.canSubmitDraft?.() ? 'После сохранения вы сможете проверить обращение и подтвердить отправку.' : 'Сотрудники фонда получат только обращение, отправленное через кабинет при открытом приёме.'}</div><button class="btn full" type="submit">Сохранить черновик ${M.icon('check')}</button></form>`, 'Сначала соберём понятную историю вашей ситуации.');
+    const afterSave = M.canSubmitDraft?.() ? 'После сохранения вы сможете проверить обращение и подтвердить отправку.'
+      : M.guestIntakeOpen ? 'После сохранения войдите в кабинет, чтобы проверить и отправить обращение.'
+      : 'Сохранение черновика не отправляет его в фонд.';
+    M.modal(item ? 'Продолжить черновик' : 'Подготовить черновик', `<form data-form="help:case"><input type="hidden" name="id" value="${h(M,item?.id || '')}">${field(M,'Коротко о вопросе','title',item?.title,{required:true,max:160,placeholder:'Например, не выплатили часть зарплаты'})}<label class="field">Тема<select name="topic">${topics.map(t=>`<option ${item?.topic===t?'selected':''}>${h(M,t)}</option>`).join('')}</select></label>${field(M,'Что произошло и какой помощи вы ждёте','text',item?.text,{area:true,required:true,max:M.storageMode === 'account' ? 16000 : 20000,placeholder:'Опишите факты и важные даты. Можно начать с пары предложений.'})}${filesField}<div class="notice"><span>${M.storageMode === 'account' ? 'Черновик сохранится в вашем личном кабинете.' : 'Черновик сохранится на этом устройстве.'}</span> <span>${afterSave}</span></div><button class="btn full" type="submit">Сохранить черновик ${M.icon('check')}</button></form>`, 'Сначала соберём понятную историю вашей ситуации.');
   }
   function caseDetail(M, item) {
     if (!item) return;
     normaliseCase(item);
-    const review = M.canSubmitDraft?.()
-      ? button(M, 'Перейти к отправке', 'help:review', item.id, '', 'arrow') : '';
-    M.modal(item.title, `<div class="toolbar"><span class="tag">${h(M,statuses[item.status] || statuses.draft)}</span><span class="tag gray">${M.storageMode === 'account' ? 'Личный черновик' : 'На устройстве'}</span>${review}</div><p style="white-space:pre-wrap">${h(M,item.text)}</p><div class="section-heading"><h2>Следующий шаг</h2>${button(M,'Изменить','help:route',item.id,'light','edit')}</div><div class="notice"><strong>${h(M,item.nextStep || 'Выберите, что сделать дальше')}</strong><p>${item.due?`Плановая дата: ${h(M,M.date(item.due))}`:'Дата пока не указана'}</p><p>Контакт: ${h(M,item.owner || 'Вы пока не добавили контакт специалиста')}</p></div><div class="section-heading"><h2>Материалы</h2></div>${fileList(M,item.files,'help',`data-id="${h(M,item.id)}"`)}<form data-form="help:attachments"><input type="hidden" name="id" value="${h(M,item.id)}">${filesField}<button class="btn light" type="submit">Добавить материалы ${M.icon('plus')}</button></form><div class="section-heading"><h2>История моих действий</h2></div>${item.events.length?`<div class="timeline">${item.events.map(e=>`<div class="timeline-item"><span class="small muted">${h(M,M.date(e.at.slice(0,10)))} · ${e.kind==='action'?'Моё действие':'Моя заметка'}</span><p style="white-space:pre-wrap">${h(M,e.text)}</p><button class="text-link" type="button" data-action="help:remove-note" data-id="${h(M,item.id)}" data-note="${h(M,e.id)}">Удалить заметку</button></div>`).join('')}</div>`:'<p class="muted">Здесь появятся ваши записи о звонках, встречах и следующих шагах.</p>'}<form data-form="help:note"><input type="hidden" name="id" value="${h(M,item.id)}">${field(M,'Добавить запись','note','',{area:true,required:true,max:4000,rows:3,placeholder:'Кому позвонили, что обсудили, что осталось сделать'})}<label class="field">Тип записи<select name="kind"><option value="note">Моя заметка</option><option value="action">Моё действие</option></select></label><button class="btn light" type="submit">Сохранить запись ${M.icon('plus')}</button></form><div class="section-heading"><h2>Подготовить для специалиста</h2></div><p class="small muted">Вы сами выбираете, что включить в файл и кому передать. Приложение ничего не отправляет.</p><div class="modal-actions">${button(M,'Выбрать сведения','help:share',item.id,'','download')}${button(M,'Изменить','help:edit',item.id,'light','edit')}</div>${item.shareLog.length?`<p class="small muted">Подготовлено файлов: ${item.shareLog.length}. Последний: ${h(M,M.date(item.shareLog.at(-1).at.slice(0,10)))}.</p>`:''}<div class="divider"></div>${button(M,'Удалить черновик','help:delete',item.id,'danger','trash')}`,'Личное дело для подготовки к разговору.');
+    const sent = M.isSubmittedDraft?.(item.id);
+    const review = sent ? '' : M.canSubmitDraft?.()
+      ? button(M, 'Перейти к отправке', 'help:review', item.id, '', 'arrow')
+      : M.guestIntakeOpen ? button(M, 'Войти для отправки', 'app:guest-draft-login', item.id, '', 'arrow') : '';
+    const edit = button(M, 'Изменить черновик', 'help:edit', item.id, 'light', 'edit');
+    M.modal(item.title, `<div class="toolbar"><span class="tag">${h(M,statuses[item.status] || statuses.draft)}</span><span class="tag gray">${sent ? 'Материалы отправленного обращения' : M.storageMode === 'account' ? 'Личный черновик' : 'На устройстве'}</span>${review}${edit}</div><p data-no-translate style="white-space:pre-wrap">${h(M,item.text)}</p><div class="section-heading"><h2>Следующий шаг</h2>${button(M,'Изменить','help:route',item.id,'light','edit')}</div><div class="notice"><strong>${h(M,item.nextStep || 'Выберите, что сделать дальше')}</strong><p>${item.due?`Плановая дата: ${h(M,M.date(item.due))}`:'Дата пока не указана'}</p><p>Контакт: ${h(M,item.owner || 'Вы пока не добавили контакт специалиста')}</p></div><div class="section-heading"><h2>Материалы</h2></div>${fileList(M,item.files,'help',`data-id="${h(M,item.id)}"`)}<form data-form="help:attachments"><input type="hidden" name="id" value="${h(M,item.id)}">${filesField}<button class="btn light" type="submit">Добавить материалы ${M.icon('plus')}</button></form><div class="section-heading"><h2>История моих действий</h2></div>${item.events.length?`<div class="timeline">${item.events.map(e=>`<div class="timeline-item"><span class="small muted">${h(M,M.date(e.at.slice(0,10)))} · ${e.kind==='action'?'Моё действие':'Моя заметка'}</span><p style="white-space:pre-wrap">${h(M,e.text)}</p><button class="text-link" type="button" data-action="help:remove-note" data-id="${h(M,item.id)}" data-note="${h(M,e.id)}">Удалить заметку</button></div>`).join('')}</div>`:'<p class="muted">Здесь появятся ваши записи о звонках, встречах и следующих шагах.</p>'}<form data-form="help:note"><input type="hidden" name="id" value="${h(M,item.id)}">${field(M,'Добавить запись','note','',{area:true,required:true,max:4000,rows:3,placeholder:'Кому позвонили, что обсудили, что осталось сделать'})}<label class="field">Тип записи<select name="kind"><option value="note">Моя заметка</option><option value="action">Моё действие</option></select></label><button class="btn light" type="submit">Сохранить запись ${M.icon('plus')}</button></form><div class="section-heading"><h2>Подготовить для специалиста</h2></div><p class="small muted">Вы сами выбираете, что включить в файл и кому передать. Приложение ничего не отправляет.</p><div class="modal-actions">${button(M,'Выбрать сведения','help:share',item.id,'','download')}</div>${item.shareLog.length?`<p class="small muted">Подготовлено файлов: ${item.shareLog.length}. Последний: ${h(M,M.date(item.shareLog.at(-1).at.slice(0,10)))}.</p>`:''}<div class="divider"></div>${button(M,'Удалить черновик','help:delete',item.id,'danger','trash')}`,'Личное дело для подготовки к разговору.');
+  }
+  function requestsHome(M, context = {}) {
+    const {h, icon, button} = M;
+    const {account, serverEnabled, platform = {}, homeInbox, moduleVisible = () => true, moduleWritable = () => true} = context;
+    function caseLink(label, url, style = '') {
+      return `<a class="btn ${style}" href="${h(url)}">${h(label)}${icon('arrow')}</a>`;
+    }
+
+    function draftCard(draft, submitted, primary) {
+      const writable = moduleWritable('help');
+      let status = 'Не отправлено';
+      if (submitted) status = 'Отправлено в фонд';
+      else if (account && homeInbox?.status !== 'ready') status = 'Черновик';
+      const editable = writable && !submitted;
+      const label = editable ? 'Продолжить черновик' : 'Материалы черновика';
+      const action = editable ? 'help:edit' : 'app:view-draft';
+      return `<article class="request-item">
+        <span class="request-status">${icon('file')}${status}</span>
+        <h2 data-no-translate>${h(draft.title)}</h2>
+        <button type="button" class="btn ${primary ? '' : 'light'}" data-action="${action}" data-id="${h(draft.id)}">${label}${icon('arrow')}</button>
+      </article>`;
+    }
+
+    function fundCard(item, primary) {
+      const reply = item.hasFundReply === true && item.fundReplyUrl;
+      return `<article class="request-item fund-case">
+        <div class="request-status">${icon('chat')}<span data-no-translate>${h(item.reference)}</span><span>${h(item.status)}</span></div>
+        <h2 data-no-translate>${h(item.title)}</h2>
+        ${item.nextStep ? `<p class="request-next"><strong>Следующий шаг</strong> <span data-no-translate>${h(item.nextStep)}</span></p>` : ''}
+        ${caseLink(reply ? 'Посмотреть ответ фонда' : 'Открыть обращение', reply || item.url, primary ? '' : 'light')}
+      </article>`;
+    }
+
+    function moreRequests(label, items, row) {
+      return items.length ? `<details class="request-more"><summary>${label} <span>(${items.length})</span></summary>${items.map(row).join('')}</details>` : '';
+    }
+
+    const writable = moduleWritable('help');
+    const drafts = moduleVisible('help') ? [...(M.data('help').cases || [])].sort((a,b) =>
+      String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || ''))) : [];
+    const linked = new Set(homeInbox?.submittedDraftIds || []);
+    const current = drafts.filter(item => !linked.has(item.id));
+    const saved = drafts.filter(item => linked.has(item.id));
+    const cases = homeInbox?.cases || [];
+    const featured = cases.find(item => item.hasFundReply && item.fundReplyUrl) || cases[0];
+    const hasWork = cases.length > 0 || current.length > 0;
+    const intakeOpen = platform.personalIntakeOpen === true;
+    const intro = platform.testIntake && intakeOpen ? 'Учебный приём. Используйте только вымышленные данные.'
+      : intakeOpen ? (hasWork ? '' : 'Опишите свой вопрос и получите ответ фонда в этом разделе.')
+      : (serverEnabled && platform.personalIntakeOpen === false ? 'Приём обращений пока закрыт.' : '');
+    const primary = intakeOpen
+      ? caseLink(platform.testIntake ? 'Создать тестовое обращение' : 'Обратиться за помощью', account ? '/cases/new/' : '/login/?next=/cases/new/', hasWork ? 'light' : '')
+      : '';
+    const newDraft = writable ? button('Подготовить черновик', 'help:new', 'edit', primary || hasWork ? 'light' : '') : '';
+    const actions = `<div class="request-actions">${primary}${newDraft}</div>`;
+    const inboxStatus = homeInbox?.status === 'loading' ? '<p class="request-load" role="status">Загружаем обращения из фонда…</p>'
+      : homeInbox?.status === 'error' ? `<div class="request-load" role="status">Не удалось загрузить обращения. ${button('Повторить', 'app:refresh-inbox', 'refresh', 'light')}</div>` : '';
+    const nearby = moduleVisible('nearby') ? `<a class="request-link" href="#nearby">${icon('pin')}Куда обратиться самостоятельно${icon('chevron')}</a>` : '';
+    const login = !account && serverEnabled ? `<a class="request-link" href="/login/?next=/app/">${icon('chat')}Войти и посмотреть обращения${icon('chevron')}</a>` : '';
+    const emptyCopy = !hasWork && !intakeOpen && writable ? (account ? 'Сохраните вопрос в черновике, чтобы вернуться к нему позже.' : 'Черновик можно сохранить на этом устройстве.') : '';
+    return `<section class="requests-home">
+      <h1>Мои обращения</h1>
+      ${intro ? `<p class="request-intro">${intro}</p>` : ''}
+      ${inboxStatus}
+      ${featured ? fundCard(featured, true) : ''}
+      ${current.length ? draftCard(current[0], false, !cases.length) : ''}
+      ${emptyCopy ? `<p class="request-intro">${emptyCopy}</p>` : ''}
+      ${actions}
+      ${moreRequests('Другие обращения', cases.filter(item => item !== featured), item => fundCard(item, false))}
+      ${moreRequests('Другие черновики', current.slice(1), item => draftCard(item, false, false))}
+      ${moreRequests('Материалы отправленных обращений', saved, item => draftCard(item, true, false))}
+      ${login || nearby ? `<div class="request-links">${login}${nearby}</div>` : ''}
+    </section>`;
   }
   modules.help = {
     title:'Мои обращения', subtitle:'Соберите историю. Подготовьте следующий шаг.', icon:'chat', seed:()=>({cases:[]}), createDraft,
-    render(M) {
-      const data = M.data('help'); data.cases.forEach(normaliseCase);
-      return heading('Помощь начинается с разговора','Сохраните вопрос, материалы и важные действия в одном месте.')+`<div class="notice"><strong>Ваши черновики остаются на устройстве.</strong> Здесь можно подготовиться к обращению и выгрузить материалы. Живой чат, назначение куратора и передача дела партнёрам требуют подключения команды фонда.</div><div class="toolbar">${M.button('Подготовить обращение','help:new','plus')}<a class="btn light" href="#voice">${M.icon('mic')}Рассказать голосом</a>${M.button('Организовать обращения','help:workspace','grid','light')}</div>${data.cases.length?`<div class="stack">${data.cases.map(item=>`<button type="button" class="panel list-row" data-action="help:open" data-id="${h(M,item.id)}"><span class="icon-box blue">${M.icon('chat')}</span><div class="row-copy"><span class="tag ${item.status==='resolved'?'':'gray'}">${h(M,statuses[item.status] || statuses.draft)}</span><h2>${h(M,item.title)}</h2><p class="muted small">${h(M,item.topic)} · ${h(M,M.date(item.created.slice(0,10)))}</p><p class="small">${h(M,item.nextStep || 'Добавьте следующий шаг')}</p></div>${M.icon('chevron')}</button>`).join('')}</div>`:empty(M,'Расскажите, что случилось','Начните с вопроса о документах, работе, жилье или семье. Черновик можно дополнить позже.','help:new','Начать обращение')}<div class="section-heading"><h2>Подготовиться самостоятельно</h2></div><div class="cards"><a class="panel list-row" href="#contract"><span class="icon-box">${M.icon('file')}</span><div><h3>Перед подписью</h3><p class="small muted">Разобраться в условиях документа</p></div>${M.icon('chevron')}</a><a class="panel list-row" href="#safety"><span class="icon-box orange">${M.icon('shield')}</span><div><h3>Сомневаетесь в предложении?</h3><p class="small muted">Соберите вопросы для проверки</p></div>${M.icon('chevron')}</a></div>`;
-    },
+    render:requestsHome,
     async action(name, el, M) {
       const id = el.dataset.id, item = id && caseById(M,id);
       if(name==='new') return caseEditor(M);
       if(name==='open') return caseDetail(M,item);
+      if(name==='read' && item) {
+        normaliseCase(item);
+        const materials = item.files.map(file => `<button type="button" class="btn light" data-action="help:file"
+          data-id="${h(M,item.id)}" data-file="${h(M,file.id)}"><span data-no-translate>${h(M,file.name)}</span>${M.icon('download')}</button>`).join('');
+        return M.modal(item.title,`<p class="request-draft-text" data-no-translate>${h(M,item.text)}</p>
+          ${item.nextStep ? `<h3>Следующий шаг</h3><p data-no-translate>${h(M,item.nextStep)}</p>` : ''}
+          ${materials ? `<h3>Материалы</h3><div class="button-row">${materials}</div>` : ''}
+          ${item.events.length ? `<h3>История моих действий</h3>${item.events.map(e => `<p data-no-translate>${h(M,e.text)}</p>`).join('')}` : ''}`);
+      }
       if(name==='review' && item && M.canSubmitDraft?.()) return M.reviewDraft(item.id);
       if(name==='edit') return caseEditor(M,item);
       if(name==='workspace') return M.modal('Локальная организация обращений',`<p class="notice">Это обзор ваших черновиков, а не кабинет сотрудника фонда. Изменения видны только в этом браузере.</p>${Object.entries(statuses).map(([status,label])=>`<div class="section-heading"><h3>${label}</h3><span class="tag gray">${M.data('help').cases.filter(c=>c.status===status).length}</span></div><div class="stack">${M.data('help').cases.filter(c=>c.status===status).map(c=>`<button class="panel list-row" data-action="help:open" data-id="${h(M,c.id)}"><div class="row-copy"><strong>${h(M,c.title)}</strong><p class="small muted">${h(M,c.nextStep || 'Следующий шаг не указан')}${c.due?' · '+h(M,M.date(c.due)):''}</p></div>${M.icon('chevron')}</button>`).join('')||'<p class="small muted">Пока нет обращений на этом этапе.</p>'}</div>`).join('')}`);
@@ -78,9 +165,24 @@
     async submit(name, fd, form, M) {
       if(name==='case') {
         const title=text(fd,'title',160), body=text(fd,'text',20000); if(!title || !body) throw new Error('Укажите тему и описание вопроса.');
-        const files=await storeFiles(M,fd), id=text(fd,'id'), existing=caseById(M,id);
-        const item=existing || createDraft(M,{title,topic:text(fd,'topic',100),text:body});
-        Object.assign(item,{title,topic:text(fd,'topic',100),text:body,updated:now()}); item.files.push(...files); M.save(); M.render(); caseDetail(M,item); M.toast('Черновик сохранён на устройстве.'); return;
+        const files = await storeFiles(M,fd);
+        const cases = M.data('help').cases;
+        const index = cases.findIndex(item => item.id === text(fd,'id'));
+        const previous = cases[index], topic = text(fd,'topic',100);
+        const item = previous
+          ? normaliseCase({...previous,title,topic,text:body,updated:now(),files:[...(previous.files || []),...files]})
+          : newDraft(M,{title,topic,text:body,files});
+        if(previous)cases[index] = item;
+        else cases.unshift(item);
+        if(!await M.files.saveChanges([])) {
+          if(M.storageMode === 'guest') {
+            if(previous)cases[index] = previous;
+            else cases.splice(cases.indexOf(item),1);
+            for(const file of files)await M.files.remove(file.id).catch(()=>{});
+          }
+          return;
+        }
+        M.render(); caseDetail(M,item); M.toast('Черновик сохранён на устройстве.'); return;
       }
       const item=caseById(M,text(fd,'id')); if(!item) throw new Error('Черновик не найден.');
       if(name==='route') { const status=text(fd,'status'); if(!statuses[status]) throw new Error('Выберите этап.'); Object.assign(item,{status,nextStep:text(fd,'nextStep',400),due:text(fd,'due',10),owner:text(fd,'owner',200),updated:now()}); if(fd.has('addTask')) M.addTask({title:item.nextStep,date:item.due,detail:item.title,source:'Мои обращения'}); }

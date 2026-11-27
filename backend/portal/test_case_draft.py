@@ -66,11 +66,49 @@ class DraftCaseTests(TestCase):
         for invalid in ("", "../x", "x" * 81):
             self.assertEqual(self.client.get(self.url, {"draft": invalid}).status_code, 404)
 
+    @override_settings(STAFF_BASE="/staff-test")
+    def test_case_pages_link_back_to_app_with_html_dashboard_fallback(self):
+        case = SupportCase.objects.create(owner=self.user, category="other", title="Учебный вопрос")
+        for page in [self.open_draft(), self.client.get(case.get_absolute_url())]:
+            self.assertContains(page, f'href="{reverse("dashboard")}" data-requests-home="/staff-test/app/"')
+
+    def test_inbox_recognises_older_submissions_from_this_workspace_only(self):
+        inbox_url = reverse("mobile_cases")
+        first = self.open_draft().context["form"]
+        data = {field: first[field].value() or "" for field in first.fields}
+        data["test_data_only"] = "on"
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        SupportCase.objects.bulk_create([
+            SupportCase(owner=self.user, category="other", title=f"Другой вопрос {n}") for n in range(60)
+        ])
+        self.save_drafts([self.draft, {**self.draft, "id": "other"}, {"id": []}, {}, False])
+        result = self.client.get(inbox_url).json()
+        self.assertEqual(result["ownerId"], str(self.user.pk))
+        self.assertEqual(result["submittedDraftIds"], [self.draft["id"]])
+        self.assertEqual(len(result["cases"]), 60)
+        self.assertNotIn(self.draft["title"], [card["title"] for card in result["cases"]])
+        for field in ("private-file", "private-note", "private-contact"):
+            self.assertNotIn(field, str(result))
+
+        other = User.objects.create_user("other-owner@example.test")
+        UserWorkspace.objects.create(owner=other, data={"modules": {"help": {"cases": [self.draft]}}})
+        self.client.force_login(other)
+        result = self.client.get(inbox_url).json()
+        self.assertEqual(result["ownerId"], str(other.pk))
+        self.assertEqual(result["cases"], [])
+        self.assertEqual(result["submittedDraftIds"], [])
+
     def test_session_advertises_only_available_handoff(self):
         session_url = reverse("v2_session")
         self.assertTrue(self.client.get(session_url).json()["platform"]["canSubmitDraft"])
-        self.assertFalse(Client().get(session_url).json()["platform"]["canSubmitDraft"])
+        guest = Client().get(session_url).json()["platform"]
+        self.assertTrue(guest["personalIntakeOpen"])
+        self.assertTrue(guest["testIntake"])
+        self.assertFalse(guest["canSubmitDraft"])
         with override_settings(PORTAL_INTAKE_MODE="disabled"):
+            guest = Client().get(session_url).json()["platform"]
+            self.assertFalse(guest["personalIntakeOpen"])
+            self.assertFalse(guest["testIntake"])
             self.assertFalse(self.client.get(session_url).json()["platform"]["canSubmitDraft"])
             self.assertRedirects(self.open_draft(), reverse("dashboard"))
         FeatureSetting.objects.update_or_create(key="personal.help", defaults={"mode": "off"})

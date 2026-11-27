@@ -17,10 +17,11 @@
     <p>{% if registration_mode == 'invite' %}Регистрация доступна по приглашению. Введите полученный код.{% else %}Заполните поля ниже, чтобы начать.{% endif %}</p>
     <form method="post" action="{% url 'signup' %}">
       {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       {% include 'components/form_fields.html' %}
       <button class="button" type="submit">Создать кабинет</button>
     </form>
-    <p class="auth-alt">Уже зарегистрированы? <a href="{% url 'login' %}">Войти</a></p>
+    <p class="auth-alt">Уже зарегистрированы? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Войти</a></p>
     <div class="auth-note">Email используется для входа. Не передавайте пароль другим людям.</div>
   </section>
 </div>

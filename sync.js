@@ -152,5 +152,69 @@
     }
     return Object.freeze({load,save,importGuest,status,dispose});
   }
+  // Only an explicitly selected draft may cross the guest/account boundary. The
+  // per-tab marker contains an id; all guest content stays local until confirmed.
+  const handoffKey = base => 'most-support-v2-guest-handoff' + base;
+  function beginGuestHandoff(id, base) {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(id)) return false;
+    try {
+      window.sessionStorage.setItem(handoffKey(base), id);
+      window.location.assign(base + '/login/?next=' + encodeURIComponent(base + '/app/'));
+      return true;
+    } catch { return false; }
+  }
+  function offerGuestHandoff(M, base) {
+    const owner = M.workspaceOwner;
+    if (!owner) return;
+    let selected;
+    try {
+      const id = window.sessionStorage.getItem(handoffKey(base));
+      if (!id) return;
+      window.sessionStorage.removeItem(handoffKey(base));
+      const raw = window.localStorage.getItem('most-support-v2-workspace' + base);
+      selected = JSON.parse(raw)?.modules?.help?.cases?.find(item => item?.id === id);
+    } catch { /* Guest storage may be unavailable on a shared device. */ }
+    if (!selected || typeof selected.title !== 'string' || typeof selected.text !== 'string') {
+      M.toast('Не удалось открыть выбранный черновик на этом устройстве.');
+      return;
+    }
+    if (!M.canSubmitDraft()) {
+      M.toast('Приём сейчас недоступен. Черновик остался на устройстве.');
+      return;
+    }
+    // Legacy guest drafts can be longer than the account workspace allows.
+    const longText = selected.text.length > 16000;
+    M.modal('Продолжить с черновиком?', `
+      <p data-no-translate><strong>${M.h(selected.title)}</strong></p>
+      <p>Название, тема и описание появятся в этом кабинете. Файлы и личные заметки останутся на устройстве.</p>
+      ${longText ? `<label class="field">Сократите копию до 16 000 символов. Исходный текст останется на устройстве.<textarea data-handoff-text rows="5" required>${M.h(selected.text)}</textarea></label>` : ''}
+      <div class="modal-actions"><button type="button" class="btn" data-guest-handoff>Продолжить с этим черновиком</button>
+      ${M.button('Отмена','app:close','','light')}</div>`);
+    const confirm = document.querySelector('[data-guest-handoff]');
+    confirm.addEventListener('click', async () => {
+      if (M.workspaceOwner !== owner || !M.canSubmitDraft()) return;
+      const description = longText ? document.querySelector('[data-handoff-text]').value.trim() : selected.text;
+      if (!description || description.length > 16000) {
+        M.toast('Для копии нужен текст от 1 до 16 000 символов.');
+        return;
+      }
+      confirm.disabled = true;
+      const cases = M.data('help').cases;
+      let draft = cases.find(item => item.guestDraftId === selected.id);
+      if (!draft) {
+        const now = new Date().toISOString();
+        draft = {id:M.uid(), guestDraftId:selected.id, title:selected.title,
+          topic:typeof selected.topic === 'string' ? selected.topic : '', text:description,
+          created:now, updated:now, status:'draft', events:[], files:[], shareLog:[]};
+        cases.unshift(draft);
+      }
+      if (await M.files.saveChanges() && M.workspaceOwner === owner) {
+        M.close();
+        M.render();
+        await M.reviewDraft(draft.id);
+      }
+    });
+  }
+  window.MOST_GUEST_HANDOFF = Object.freeze({begin:beginGuestHandoff, offer:offerGuestHandoff});
   window.MOST_SYNC = Object.freeze({create,SyncError});
 })();

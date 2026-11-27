@@ -125,3 +125,43 @@ test('dispose cancels an in-flight load and never applies its late response',asy
   const load=s.sync.load();s.sync.dispose();release();await assert.rejects(load,{code:'disposed'});
   assert.equal(s.calls.length,1);assert.equal(s.calls[0].options.signal.aborted,true);assert.equal(s.sync.status().phase,'disposed');
 });
+
+test('only the selected guest text is copied after confirmation in the same account', async () => {
+  const selected = {id:'selected', title:'Question', text:'Description', topic:'Housing',
+    files:[{id:'guest-file'}], events:[{text:'personal note'}]};
+  const guest = JSON.stringify({modules:{help:{cases:[selected,{id:'other',text:'unrelated'}]}}});
+  const markers = new Map(), cases = [], visits = [], reviews = [];
+  let confirm;
+  const window = {
+    sessionStorage:{
+      setItem:(key,value)=>markers.set(key,value), getItem:key=>markers.get(key),
+      removeItem:key=>markers.delete(key),
+    },
+    localStorage:{getItem:()=>guest},
+    location:{assign:url=>visits.push(url)},
+  };
+  const document = {querySelector:()=>({addEventListener:(type,handler)=>{confirm=handler;}})};
+  vm.runInNewContext(source, {window,document});
+  const app = {
+    workspaceOwner:'applicant', canSubmitDraft:()=>true, h:String, button:()=>'', modal(){},
+    data:()=>({cases}), uid:()=>'new-account-draft', files:{saveChanges:async()=>true},
+    close(){}, render(){}, reviewDraft:id=>reviews.push(id),
+  };
+  const handoff = window.MOST_GUEST_HANDOFF;
+  assert.equal(handoff.begin('selected','/staff-test'),true);
+  assert.deepEqual([...markers.values()],['selected']);
+  assert.deepEqual(visits,['/staff-test/login/?next=%2Fstaff-test%2Fapp%2F']);
+  handoff.offer(app,'/staff-test');
+  assert.equal(cases.length,0);
+  app.workspaceOwner='other-account';
+  await confirm();
+  assert.equal(cases.length,0);
+  app.workspaceOwner='applicant';
+  await confirm();
+  assert.equal(cases.length,1);
+  assert.equal(cases[0].text,selected.text);
+  assert.equal(cases[0].files.length,0);
+  assert.equal(cases[0].events.length,0);
+  assert.deepEqual(reviews,['new-account-draft']);
+  assert.equal(markers.size,0);
+});

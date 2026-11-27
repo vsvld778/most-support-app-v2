@@ -6,6 +6,7 @@ is private user-owned preparation data; submitting a case is a separate portal f
 import json
 import math
 from functools import wraps
+from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
@@ -33,8 +34,11 @@ def authenticated(view):
 def session(request):
     """A CSRF token is deliberately returned to same-origin JS, not exposed via CORS."""
     modes = feature_modes(request.user)
+    intake_open = personal_intake_open(modes)
     platform = {
-        "canSubmitDraft": request.user.is_authenticated and personal_intake_open(modes) and modes["personal.help"] == "on",
+        "personalIntakeOpen": intake_open,
+        "testIntake": settings.PORTAL_INTAKE_MODE == "test",
+        "canSubmitDraft": request.user.is_authenticated and intake_open and modes["personal.help"] == "on",
         "modules": {key.split(".", 1)[1]: mode for key, mode in modes.items()
                     if key.startswith("personal.")},
         "announcement": published_content("personal"),

@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% block title %}Новое обращение{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="{% url 'dashboard' %}">Мои обращения</a><span aria-hidden="true">/</span>Новое обращение</p>
+<p class="breadcrumb"><a href="{% url 'dashboard' %}" data-requests-home="{{ staff_base }}/app/">Мои обращения</a><span aria-hidden="true">/</span>Новое обращение</p>
 <div class="page-heading"><div><p class="eyebrow">Первый шаг</p><h1>Расскажите о ситуации</h1><p>Опишите вопрос своими словами. Можно начать с самого важного, а детали уточнить позже.</p></div></div>
 {% if intake_mode == 'disabled' %}
-  <section class="panel panel-accent"><h2>Приём обращений пока закрыт</h2><p class="muted">Вернитесь в кабинет, чтобы посмотреть историю и ответы.</p><a class="button button-secondary" href="{% url 'dashboard' %}">К моим обращениям</a></section>
+  <section class="panel panel-accent"><h2>Приём обращений пока закрыт</h2><p class="muted">Вернитесь в кабинет, чтобы посмотреть историю и ответы.</p><a class="button button-secondary" href="{% url 'dashboard' %}" data-requests-home="{{ staff_base }}/app/">К моим обращениям</a></section>
 {% else %}
 <div class="form-layout">
   <section class="panel panel-accent form-panel" aria-labelledby="case-form-title">
@@ -19,7 +19,7 @@
     {% if intake_mode == 'test' %}<div class="staging-banner" role="note">Используйте только вымышленные данные. Обращения в этом кабинете не передаются для оказания реальной помощи.</div>{% endif %}
     <form method="post" action="{% url 'case_create' %}">
       {% csrf_token %}{% include 'components/form_fields.html' %}
-      <div class="form-actions"><button class="button" type="submit">{% if intake_mode == 'test' %}Создать тестовое обращение{% else %}Отправить обращение{% endif %}</button><a href="{% url 'dashboard' %}" class="small">Отмена</a></div>
+      <div class="form-actions"><button class="button" type="submit">{% if intake_mode == 'test' %}Создать тестовое обращение{% else %}Отправить обращение{% endif %}</button><a href="{% url 'dashboard' %}" data-requests-home="{{ staff_base }}/app/" class="small">Отмена</a></div>
       <p class="form-footer-note">После отправки вы увидите номер обращения и сможете продолжить переписку в кабинете.</p>
     </form>
   </section>

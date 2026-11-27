@@ -1,5 +1,8 @@
 document.documentElement.classList.add('js');
 (() => {
+  for (const link of document.querySelectorAll('a[data-requests-home]')) {
+    link.href = link.dataset.requestsHome;
+  }
   const toggle = document.querySelector('[data-menu-toggle]');
   const menu = document.getElementById('portal-navigation');
   if (!toggle || !menu) return;

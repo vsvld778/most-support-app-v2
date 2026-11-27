@@ -1,5 +1,3 @@
-import re
-import uuid
 from types import SimpleNamespace
 from django.conf import settings
 from django.contrib import messages
@@ -16,8 +14,9 @@ from django.utils import timezone
 from django.views.csrf import csrf_failure
 from django.views.decorators.http import require_GET, require_http_methods
 from .access import approved_organizations, partner_cases
+from .case_drafts import draft_submission_id, workspace_drafts
 from .forms import CaseMessageForm, EmailAuthenticationForm, SignupForm, SupportCaseForm
-from .models import CaseEvent, CaseMessage, SupportCase, User, UserWorkspace
+from .models import CaseEvent, CaseMessage, SupportCase, User
 from .platform_controls import feature_modes, personal_intake_open
 from .ratelimit import allow_request, client_ip
 from .staff_access import has_desk
@@ -61,22 +60,25 @@ def home(request):
 
 @require_http_methods(["GET", "POST"])
 def signup(request):
+    destination = request.POST.get("next") if request.method == "POST" else request.GET.get("next")
+    if destination not in {f'{getattr(settings, "STAFF_BASE", "")}/app/', reverse("case_create")}:
+        destination = ""
     if request.user.is_authenticated:
-        return redirect("dashboard")
+        return redirect(destination or "dashboard")
     if settings.REGISTRATION_MODE == "closed":
         return render(request, "portal/registration_closed.html", status=403)
     form = SignupForm(request.POST or None)
     if request.method == "POST":
         if not allow_request("signup", client_ip(request), 8, 3600):
             form.add_error(None, "Слишком много попыток. Повторите позже.")
-            return render(request, "registration/signup.html", {"form": form}, status=429)
+            return render(request, "registration/signup.html", {"form": form, "next": destination}, status=429)
         if form.is_valid():
             with transaction.atomic():
                 user = form.save()
             login(request, user, backend="portal.auth.ThrottledEmailBackend")
             messages.success(request, "Кабинет создан. Email указан для связи; его подтверждение пока не выполнялось.")
-            return redirect("dashboard")
-    return render(request, "registration/signup.html", {"form": form})
+            return redirect(destination or "dashboard")
+    return render(request, "registration/signup.html", {"form": form, "next": destination})
 
 @login_required
 @require_GET
@@ -87,12 +89,10 @@ def dashboard(request):
     return render(request, "portal/dashboard.html", {"cases": cases[:100], "stats": stats})
 
 def draft_case_initial(owner, draft_id):
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", draft_id):
+    submission_id = draft_submission_id(owner, draft_id)
+    if submission_id is None:
         raise Http404
-    drafts = UserWorkspace.objects.filter(owner=owner).values_list("data__modules__help__cases", flat=True).first()
-    if not isinstance(drafts, list):
-        raise Http404
-    matches = [item for item in drafts if isinstance(item, dict) and item.get("id") == draft_id]
+    matches = [item for item in workspace_drafts(owner) if isinstance(item, dict) and item.get("id") == draft_id]
     if len(matches) != 1:
         raise Http404
     draft = matches[0]
@@ -111,7 +111,7 @@ def draft_case_initial(owner, draft_id):
         "title": draft["title"], "description": draft["text"],
         "category": topics.get(topic, SupportCase.Category.OTHER) if isinstance(topic, str) else SupportCase.Category.OTHER,
         "draft_topic": topic if isinstance(topic, str) else "",
-        "submission_id": uuid.uuid5(uuid.NAMESPACE_URL, f"urn:most-support:case-draft:{owner.pk}:{draft_id}"),
+        "submission_id": submission_id,
     }
 
 

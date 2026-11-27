@@ -237,6 +237,21 @@ class AuthenticationTests(TestCase):
         self.assertTrue(user.check_password("Synthetic-long-password-472!"))
         self.assertNotEqual(user.password, "Synthetic-long-password-472!")
 
+    def test_signup_continues_the_selected_application_route(self):
+        for index, destination in enumerate(("/app/", reverse("case_create"))):
+            with self.subTest(destination=destination):
+                page = self.client.get(reverse("signup"), {"next": destination})
+                self.assertContains(page, f'name="next" value="{destination}"')
+                result = self.client.post(reverse("signup"), self.signup_data(
+                    email=f"signup-{index}@example.test", next=destination,
+                ))
+                self.assertRedirects(result, destination, fetch_redirect_response=False)
+                self.client.logout()
+
+    def test_signup_ignores_unrelated_return_destinations(self):
+        result = self.client.post(reverse("signup"), self.signup_data(next="//example.test/app/"))
+        self.assertRedirects(result, reverse("dashboard"))
+
     @override_settings(REGISTRATION_MODE="closed")
     def test_closed_registration_blocks_post(self):
         self.assertEqual(self.client.post(reverse("signup"), self.signup_data()).status_code, 403)

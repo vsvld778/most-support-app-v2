@@ -16,3 +16,47 @@ dialog{border:1px solid var(--line);border-radius:28px;width:min(620px,calc(100%
 
 /* Account storage state is separate from the page editor. */
 .connection-gate{max-width:720px;margin:50px auto;padding:24px}.connection-gate>.brand{margin-bottom:28px}.connection-gate .panel{margin-top:24px}.account-note{font-size:12px;line-height:1.7;color:var(--muted);margin:-7px 0 24px}.account-note a{text-decoration:underline;color:var(--primary)}.account-actions{margin-bottom:22px}#workspace-banner[data-status=account] .mode-dot{background:#13785a}#workspace-banner[data-status=pending] .mode-dot{background:#bd9551}#workspace-banner[data-status=error]{color:#ad4d42}#workspace-banner{flex-wrap:wrap}.connection-gate .button-row{margin-top:24px}[data-theme=dark] #workspace-banner[data-status=error]{color:#f0a69b}@media(max-width:760px){.connection-gate{margin:20px auto;padding:20px}.account-note{font-size:11px;margin-bottom:20px}}
+
+/* The request inbox is the first screen on both desktop and mobile. */
+.request-nav { margin-top: 36px; }
+.requests-home {
+  max-width: 760px;
+  margin: 0 auto 0 0;
+  padding: clamp(22px, 4vw, 44px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.requests-home h1 { margin-bottom: 20px; }
+.requests-home .request-intro { max-width: 52ch; color: var(--ink); }
+.request-intro + .request-intro { color: var(--muted); margin-top: 4px; }
+.request-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 21px; }
+.request-actions:empty { display: none; }
+.request-item { min-width: 0; margin: 18px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); }
+.request-item h2, .request-next { overflow-wrap: anywhere; }
+.request-item h2 { margin: 7px 0 13px; font-size: 21px; }
+.request-next { margin: 0 0 13px; color: var(--muted); }
+.request-next strong { display: block; color: var(--ink); }
+.request-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.request-status .icon { width: 18px; height: 18px; }
+.fund-case .request-status { color: var(--green); }
+.request-links { margin-top: 26px; border-top: 1px solid var(--line); }
+.request-link { display: flex; align-items: center; gap: 12px; padding: 14px 0; min-height: 48px; font-weight: 550; line-height: 1.4; }
+.request-link + .request-link { border-top: 1px solid var(--line); }
+.request-link .icon { width: 19px; height: 19px; }
+.request-link .icon:last-child { margin-left: auto; width: 15px; }
+.request-more { border-top: 1px solid var(--line); margin-top: 20px; }
+.request-more summary { padding: 13px 0; min-height: 48px; color: var(--green); font-weight: 600; cursor: pointer; }
+.request-more summary:focus-visible { outline: 3px solid var(--danger); outline-offset: 3px; }
+.request-more summary span { color: var(--muted); font-weight: 400; }
+.request-more .request-item:first-of-type { margin-top: 0; }
+.request-load { color: var(--muted); margin-top: 16px; }
+.request-load .btn { margin-inline-start: 6px; }
+@media (max-width: 760px) {
+  .requests-home { padding: 23px 19px 10px; border-radius: 19px; }
+  .requests-home h1 { font-size: clamp(30px, 8vw, 38px); }
+  .requests-home .btn { justify-content: center; white-space: normal; text-align: center; min-height: 46px; }
+  .request-actions .btn, .request-item > .btn { width: 100%; }
+  .request-actions { margin: 18px 0 12px; }
+  .request-links { margin-top: 20px; }
+}

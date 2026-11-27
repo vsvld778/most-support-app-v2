@@ -68,6 +68,44 @@ class StaffDeskTests(TestCase):
         self.assertEqual(self.client.get(self.mobile_url).status_code, 404)
         self.assertEqual(Client().get(self.mobile_url).status_code, 401)
 
+    def test_mobile_home_links_to_last_applicant_facing_fund_reply(self):
+        self.client.force_login(self.migrant)
+        inbox_url = reverse("mobile_cases")
+        self.case.messages.create(author=self.migrant, body="Вопрос заявителя")
+        self.case.messages.create(author=self.coordinator, audience="internal", body="Служебная запись")
+        self.case.messages.create(author=self.coordinator, audience="partner", body="Для организации")
+        card = self.client.get(inbox_url).json()["cases"][0]
+        self.assertFalse(card["hasFundReply"])
+        self.assertEqual(card["fundReplyUrl"], "")
+
+        # Staff desk access is granted by team membership, independent of
+        # admin access. A coordinator's old replies remain readable too.
+        self.coordinator.is_staff = False
+        self.coordinator.save(update_fields=["is_staff"])
+        self.client.force_login(self.coordinator)
+        self.assertEqual(self.post("reply", body="Первый ответ").status_code, 302)
+        self.assertEqual(self.post("reply", body="Последний ответ").status_code, 302)
+        reply = self.case.messages.get(body="Последний ответ")
+        CaseMessage.objects.bulk_create([
+            CaseMessage(case=self.case, author=self.migrant, body="Дополнение") for _ in range(61)
+        ])
+        other = SupportCase.objects.create(owner=self.outsider, title="Другое дело", category="other")
+        other.messages.create(author=self.coordinator, body="Другому заявителю")
+
+        self.client.force_login(self.migrant)
+        cards = self.client.get(inbox_url).json()["cases"]
+        self.assertEqual(len(cards), 1)
+        url = f"{self.case.get_absolute_url()}#message-{reply.pk}"
+        self.assertTrue(cards[0]["hasFundReply"])
+        self.assertEqual(cards[0]["fundReplyUrl"], url)
+        detail = self.client.get(self.mobile_url).json()
+        self.assertEqual(detail["fundReplyUrl"], url)
+        self.assertNotIn("Последний ответ", [m["body"] for m in detail["messages"]])
+        page = self.client.get(cards[0]["url"])
+        self.assertContains(page, f'id="message-{reply.pk}"')
+        self.assertContains(page, "Последний ответ")
+        self.assertNotContains(page, "Служебная запись")
+
     def test_org_reply_and_step_use_org_thread(self):
         actions = [("reply", {"body": "Согласуем дату."}), ("note", {"body": "Служебная запись"}),
                    ("step", {"status": "in_progress", "next_step": "Предложите время.", "due": ""})]
