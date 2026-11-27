@@ -5,6 +5,7 @@
 - **V2:** https://vsvld778.github.io/most-support-app-v2/
 - **V1 — отдельный проект:** https://vsvld778.github.io/most-support-app/
 - **Основной сайт:** https://migrantmost.ru/
+- [Мои обращения · мобильная версия в рамке iPhone 18 Pro Max](https://vsvld778.github.io/most-support-app-v2/requests-iphone/)
 - **Migrant Wallet, демо на iPhone:** https://vsvld778.github.io/most-support-app-v2/wallet/iphone/
 - **Sphere Wallet, основные функции:** https://vsvld778.github.io/most-support-app-v2/sphere/compact/iphone/?frame=1
 - **Sphere Wallet, 139 экранов:** https://vsvld778.github.io/most-support-app-v2/sphere/iphone/
