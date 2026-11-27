@@ -61,3 +61,63 @@ button.request-link { width: 100%; border: 0; border-radius: 0; background: none
   .request-actions { margin: 18px 0 12px; }
   .request-links { margin-top: 20px; }
 }
+
+.demo-chat {
+  max-width: 700px;
+  margin-inline: auto;
+  padding: clamp(18px, 4vw, 34px);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.demo-chat-heading { display: flex; align-items: center; gap: 11px; }
+.demo-chat-heading h1 { font-size: clamp(27px, 5.8vw, 40px); line-height: 1.1; }
+.demo-chat-icon {
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center;
+  color: var(--green); background: var(--mint); border-radius: 50%;
+}
+.demo-chat-icon .icon { width: 22px; height: 22px; }
+.demo-chat-intro { margin: 15px 0; color: var(--muted); line-height: 1.5; }
+.demo-chat-log {
+  margin: 16px 0; padding: 14px 0; border-block: 1px solid var(--line);
+  max-height: clamp(9rem, 32dvh, 23rem); overflow-y: auto; overscroll-behavior: contain;
+}
+.demo-chat-log:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.demo-chat-empty { padding-block: 10px; text-align: center; color: var(--muted); font-size: 14px; }
+.demo-chat-message {
+  width: fit-content; max-width: 88%; margin-inline-start: auto;
+  padding: 10px 13px; border-radius: 16px 16px 4px 16px;
+  background: var(--mint); overflow-wrap: anywhere;
+}
+.demo-chat-message + .demo-chat-message { margin-top: 9px; }
+.demo-chat-meta { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; color: var(--green); font-size: 12px; }
+.demo-chat-meta time { color: var(--muted); }
+.demo-chat-message p { margin-top: 3px; white-space: pre-wrap; }
+.demo-chat-composer { display: grid; gap: 8px; }
+.demo-chat-composer label { font-weight: 600; }
+.demo-chat-composer textarea { min-height: 70px; }
+.demo-chat-composer .btn { justify-self: start; }
+@media (max-width: 480px) {
+  .demo-chat { border-radius: 17px; }
+  .demo-chat-composer .btn { width: 100%; }
+}
+
+.demo-chat-mode { margin-bottom: 10px; color: var(--green); font-size: 13px; font-weight: 650; }
+.demo-chat-message.incoming {
+  margin-inline: 0 auto;
+  background: var(--raised);
+  border-radius: 16px 16px 16px 4px;
+}
+
+.demo-chat-tools { margin: 0 0 14px; }
+.demo-chat-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.demo-chat-prompts button { padding: 7px 10px; min-height: 42px; border: 1px solid var(--line); color: var(--green); border-radius: 12px; font-size: 13px; }
+.demo-chat-handoff { padding: 6px 0; min-height: 42px; color: var(--green); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.demo-chat-status, .demo-chat-wait { padding: 12px; background: var(--raised); border-radius: 12px; }
+.demo-chat-status p, .demo-chat-wait p { color: var(--muted); font-size: 14px; }
+.demo-chat-transfer p { margin-top: -4px; color: var(--muted); font-size: 13px; }
+
+/* The phone preview scrolls natively, including long conversations and forms. */
+:is(html, body, dialog, textarea, .sidebar, .demo-chat-log) { scrollbar-width: none; }
+:is(html, body, dialog, textarea, .sidebar, .demo-chat-log)::-webkit-scrollbar { display: none; width: 0; }

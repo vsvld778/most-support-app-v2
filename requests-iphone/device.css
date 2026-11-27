@@ -170,3 +170,7 @@ iframe {
 @media (max-height: 510px) {
   .presentation { padding-block: 4px; gap: 3px; }
 }
+
+/* Preserve native scrolling when the visual frame is shorter than its content. */
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; }

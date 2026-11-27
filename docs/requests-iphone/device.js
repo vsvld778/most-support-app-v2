@@ -1,6 +1,16 @@
 const viewport = document.querySelector('.viewport');
 const app = viewport.querySelector('iframe');
 
+// Both presentation links keep the conversation inside the phone.
+function openLinkedChat() {
+  const staffPreview = new URLSearchParams(location.search).get('view') === 'staff';
+  if (staffPreview || location.hash === '#chat') {
+    app.src = staffPreview ? './app/?view=staff#chat' : './app/#chat';
+  }
+}
+openLinkedChat();
+window.addEventListener('hashchange', openLinkedChat);
+
 // Keep the app's smallest supported layout usable inside the physical bezel.
 function sizeScreen() {
   const width = viewport.clientWidth;

@@ -162,23 +162,208 @@
   window.ic=icon;window.openModal=(title,subtitle,body)=>modal(title,body,subtitle);window.render=render;
   const categories=[{name:'Ваши дела',ids:['plan','documents','help','nearby','offline']},{name:'Работа и деньги',ids:['work','offers','contract','skills']},{name:'Семья и жизнь',ids:['family','housing','learning','journey']},{name:'Поддержка',ids:['voice','safety','aid']}];
   const descriptions={plan:'Понятные шаги для вашей ситуации',documents:'Сроки и документы под рукой',help:'История, материалы и следующий шаг',nearby:'Официальные сервисы и план встреч',offline:'Важное доступно без интернета',work:'Смены, выплаты и расчёт недоплаты',offers:'Сколько останется после расходов',contract:'Разобраться перед подписью',skills:'Ваш опыт и подтверждения',family:'Общие заботы, отдельные планы',housing:'Заселение, имущество и залог',learning:'Русский для жизни, по 5 минут',journey:'До поездки и после приезда',voice:'Расскажите о своей ситуации',safety:'Проверить подозрительное предложение',aid:'Подготовить заявку на поддержку'};
-  const titles={home:'Мои обращения',services:'Все сервисы',profile:'Мой профиль'};
-  const navigation=[['home','chat','Мои обращения','Обращения'],['services','grid','Все сервисы','Сервисы'],['profile','user','Профиль','Профиль']];
+  const titles={home:'Мои обращения',services:'Все сервисы',chat:'Чат с поддержкой',profile:'Мой профиль'};
+  const navigation=[['home','chat','Мои обращения','Обращения'],['services','grid','Все сервисы','Сервисы'],['chat','headphones','Чат с поддержкой','Чат'],['profile','user','Профиль','Профиль']];
   const isHome = () => route === 'home' || route === 'help';
   function navItems(mobile) {
     return navigation.map(([id,ico,title,short]) => {
       const active = id === 'home' ? isHome() : route === id;
-      return `<a href="#${id}" class="${mobile ? '' : 'nav-item'} ${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}>${icon(ico)}<span>${mobile ? short : title}</span></a>`;
+      const href = `#${id}`;
+      return `<a href="${href}" ${id === 'chat' ? 'aria-label="Чат с поддержкой"' : ''} class="${mobile ? '' : 'nav-item'} ${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}>${icon(ico)}<span>${mobile ? short : title}</span></a>`;
     }).join('');
   }
   const brand=()=>`<a class="brand" href="#home" aria-label="Мост поддержки — главная"><img src="assets/logo-mark.webp" alt="" width="40" height="44"><span><strong>Мост<br>поддержки</strong><small>Рядом. На каждом шаге.</small></span></a>`;
   function feature(id){const mod=modules[id];if(!mod||!moduleVisible(id))return '';return `<a class="feature-card" href="#${id}" data-search="${h(mod.title+' '+descriptions[id])}"><span class="icon-box ${['work','aid','housing'].includes(id)?'orange':['family','voice','learning'].includes(id)?'purple':'blue'}">${icon(mod.icon||'spark')}</span><div><strong>${h(mod.title)}</strong><p>${h(descriptions[id])}</p></div>${icon('chevron')}</a>`;}
+
+  const chatKeyPrefix = 'most-support-requests-phone-chat:';
+  const chatStateKey = 'most-support-requests-phone-chat-state';
+  const staffChatView = () => new URLSearchParams(location.search).get('view') === 'staff';
+  const replies = {
+    welcome:'Чем помочь? Я подскажу, как отправить обращение, продолжить черновик или найти ответ фонда.',
+    submit:'Откройте „Обращения“ и нажмите „Обратиться за помощью“. В демоверсии можно пройти шаги на вымышленном примере.',
+    draft:'В „Обращениях“ выберите „Продолжить черновик“. Сохранённый текст откроется для редактирования.',
+    reply:'Откройте „Мои обращения“. Кнопка „Посмотреть ответ фонда“ ведёт к сообщению в переписке. В демоверсии доступен пример ответа.',
+    nearby:'На главном экране выберите „Куда обратиться самостоятельно“. Там собраны контакты служб помощи.',
+    person:'Нажмите „Позвать сотрудника“, чтобы передать историю диалога в демонстрационный кабинет фонда.',
+    other:'Уточните, что вы хотите сделать в приложении, или нажмите „Позвать сотрудника“.'
+  };
+  function chatTopic(body) {
+    const text = body.toLowerCase().replace(/[ʻ‘’\x27ʼ`]/g, '');
+    if (/сотрудник|оператор|человек|координатор|кызматкер|адам менен|xodim|operator|inson|odam bilan|корманд|масъул/.test(text)) return 'person';
+    if (/черновик|карала?ма|сомдомо|qoralama|пешнавис/.test(text)) return 'draft';
+    if (/ответ|переписк|статус|жавоб|жооб|жооп|жавоп|javob|holat|мақом|ҷавоб/.test(text)) return 'reply';
+    if (/контакт|адрес|телефон|помощь рядом|куда обратиться|дарек|байланыш|кайда|manzil|aloqa|qayerga|тамос|суроға|ба куҷо/.test(text)) return 'nearby';
+    if (/обращен|отправ|обрати|заявк|кайрыл|жөнөт|murojaat|yubor|муроҷиат|фирист/.test(text)) return 'submit';
+    return 'other';
+  }
+  function chatState() {
+    try {
+      const state = JSON.parse(localStorage.getItem(chatStateKey));
+      if (typeof state?.thread === 'string') return state;
+    } catch { /* A fresh or storage-disabled preview starts with the assistant. */ }
+    return {thread:'first', handoffAt:null};
+  }
+  function chatKeys() { return Object.keys(localStorage).filter(key => key.startsWith(chatKeyPrefix)); }
+  function chatLock(fn) {
+    return navigator.locks?.request ? navigator.locks.request(chatStateKey, fn) : fn();
+  }
+  async function resetDemoChat() {
+    return chatLock(() => {
+      localStorage.setItem(chatStateKey, JSON.stringify({thread:uid(), handoffAt:null}));
+      for (const key of chatKeys()) localStorage.removeItem(key);
+    });
+  }
+  function chatTimeline(state) {
+    const messages = [];
+    try {
+      for (const key of chatKeys()) {
+        if (!key.startsWith(chatKeyPrefix + state.thread + ':')) continue;
+        let m;
+        try { m = JSON.parse(localStorage.getItem(key)); } catch { continue; }
+        if (m && ['applicant','staff'].includes(m.role) && typeof m.body === 'string' && Number.isFinite(Date.parse(m.sentAt))) {
+          messages.push({...m, id:key});
+        }
+      }
+    } catch { /* Reading remains available when no conversation is stored. */ }
+    messages.sort((a,b) => a.sentAt.localeCompare(b.sentAt) || a.id.localeCompare(b.id));
+    const timeline = [{id:'welcome', role:'ai', body:replies.welcome}];
+    for (const message of messages) {
+      timeline.push(message);
+      if (message.role === 'applicant' && Object.hasOwn(replies, message.replyTopic)) {
+        timeline.push({id:message.id + '-ai', role:'ai', body:replies[message.replyTopic], sentAt:message.sentAt});
+      }
+    }
+    return timeline;
+  }
+  function chatBubble(message) {
+    const own = message.role === (staffChatView() ? 'staff' : 'applicant');
+    const author = message.role === 'ai' ? 'ИИ-помощник · демо' : own ? 'Вы' : message.role === 'staff' ? 'Сотрудник фонда' : 'Заявитель';
+    const stamp = message.sentAt ? new Date(message.sentAt).toLocaleString(window.MOST_I18N?.locale() || 'ru-RU',
+      {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
+    return `<article class="demo-chat-message ${own ? 'outgoing' : 'incoming'}" data-chat-id="${h(message.id)}">
+      <div class="demo-chat-meta"><strong>${author}</strong>${stamp ? `<time datetime="${h(message.sentAt)}" data-no-translate>${h(stamp)}</time>` : ''}</div>
+      <p ${message.role === 'ai' ? '' : 'data-no-translate'}>${h(message.body)}</p>
+    </article>`;
+  }
+  function chatTools(state, timeline) {
+    if (state.handoffAt) {
+      const staffReplied = timeline.some(message => message.role === 'staff');
+      return `<div class="demo-chat-status"><strong>${staffReplied ? 'Переписка с сотрудником · демо' : 'Ожидает ответа сотрудника · демо'}</strong>
+        <p>Переписка доступна в демонстрационном кабинете фонда.</p></div>`;
+    }
+    const prompts = timeline.length === 1 ? `<div class="demo-chat-prompts">
+      <button type="button" data-action="app:chat-prompt" data-topic="draft">Продолжить черновик</button>
+      <button type="button" data-action="app:chat-prompt" data-topic="reply">Найти ответ фонда</button></div>` : '';
+    return prompts + '<div class="demo-chat-transfer"><button type="button" class="demo-chat-handoff" data-action="app:chat-handoff" aria-describedby="chat-transfer-note">Позвать сотрудника</button><p id="chat-transfer-note">Сотрудник увидит историю чата.</p></div>';
+  }
+  function chatThread(state) {
+    const staff = staffChatView();
+    if (staff && !state.handoffAt) return `<div class="demo-chat-wait">
+      <strong>Переданных диалогов пока нет</strong>
+      <p>Диалог появится здесь, когда заявитель нажмёт „Позвать сотрудника“.</p></div>`;
+    const timeline = chatTimeline(state);
+    return `<div class="demo-chat-log" role="log" aria-labelledby="chat-title" aria-live="polite" aria-relevant="additions" tabindex="0">
+        ${timeline.map(chatBubble).join('')}
+      </div>
+      <div class="demo-chat-tools">${chatTools(state,timeline)}</div>
+      <form class="demo-chat-composer" data-form="app:demo-chat" data-thread="${h(state.thread)}">
+        <label for="chat-message">${staff ? 'Ваш ответ' : 'Ваше сообщение'}</label>
+        <textarea id="chat-message" name="message" rows="2" maxlength="2000" required></textarea>
+        <button class="btn" type="submit">${staff ? 'Сохранить ответ в демочате' : 'Сохранить в демочате'} ${icon('arrow')}</button>
+      </form>`;
+  }
+  function supportChat() {
+    const staff = staffChatView(), state = chatState();
+    return `<section class="demo-chat" aria-labelledby="chat-title">
+      ${staff ? '<p class="demo-chat-mode">Демо · Вид сотрудника</p>' : ''}
+      <header class="demo-chat-heading">
+        <span class="demo-chat-icon">${icon('headphones')}</span>
+        <h1 id="chat-title">${staff ? 'Чат с заявителем' : 'Чат с поддержкой'}</h1>
+      </header>
+      <p class="demo-chat-intro">В демоверсии помощник отвечает по готовым сценариям. Переписка остаётся в этом браузере.</p>
+      <div class="demo-chat-thread" data-thread="${h(state.thread)}">${chatThread(state)}</div>
+    </section>`;
+  }
+  function refreshDemoChat(forceScroll = false) {
+    const thread = document.querySelector('.demo-chat-thread');
+    if (!thread) return;
+    const state = chatState();
+    let log = thread.querySelector('.demo-chat-log');
+    const allowed = !staffChatView() || Boolean(state.handoffAt);
+    if (thread.dataset.thread !== state.thread || Boolean(log) !== allowed) {
+      thread.dataset.thread = state.thread;
+      thread.innerHTML = chatThread(state);
+      window.MOST_I18N?.apply(thread);
+      log = thread.querySelector('.demo-chat-log');
+      if (log) log.scrollTop = log.scrollHeight;
+      return;
+    }
+    if (!allowed) return;
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+    const timeline = chatTimeline(state);
+    const ids = new Set(timeline.map(message => message.id));
+    for (const node of log.querySelectorAll('[data-chat-id]')) if (!ids.has(node.dataset.chatId)) node.remove();
+    // Preserve the active composer when another tab inserts a message.
+    timeline.forEach((message, index) => {
+      const current = log.children[index];
+      if (current?.dataset.chatId === message.id) return;
+      if (current) current.insertAdjacentHTML('beforebegin', chatBubble(message));
+      else log.insertAdjacentHTML('beforeend', chatBubble(message));
+      window.MOST_I18N?.apply(log.children[index]);
+    });
+    const tools = thread.querySelector('.demo-chat-tools');
+    tools.innerHTML = chatTools(state,timeline);
+    window.MOST_I18N?.apply(tools);
+    if (forceScroll || atEnd) log.scrollTop = log.scrollHeight;
+  }
+  async function handoffChat() {
+    const activeThread = document.querySelector('.demo-chat-thread')?.dataset.thread;
+    try {
+      await chatLock(() => {
+        const state = chatState();
+        if (staffChatView() || state.thread !== activeThread || state.handoffAt) return;
+        localStorage.setItem(chatStateKey, JSON.stringify({...state, handoffAt:new Date().toISOString()}));
+      });
+      refreshDemoChat();
+    } catch { toast('Не удалось сохранить сообщение на этом устройстве.'); }
+  }
+  async function saveDemoChat(data, form, prompt) {
+    const text = prompt || String(data.get('message') || '').trim();
+    if (!text || text.length > 2000) {
+      toast('Введите текст сообщения.');
+      form.elements.message.focus();
+      return;
+    }
+    try {
+      const saved = await chatLock(() => {
+        const state = chatState();
+        const staff = staffChatView();
+        if (state.thread !== form.dataset.thread || (staff && !state.handoffAt) || (prompt && state.handoffAt)) return false;
+        const m = {body:text, role:staff ? 'staff' : 'applicant', sentAt:new Date().toISOString()};
+        if (!staff && !state.handoffAt) m.replyTopic = chatTopic(text);
+        localStorage.setItem(chatKeyPrefix + state.thread + ':' + uid(), JSON.stringify(m));
+        return true;
+      });
+      refreshDemoChat(true);
+      if (!saved) return;
+    } catch {
+      toast('Не удалось сохранить сообщение на этом устройстве.');
+      return;
+    }
+    if (!prompt) form.reset();
+    form.elements.message.focus();
+    toast('Сообщение сохранено на устройстве.');
+  }
+  window.addEventListener('storage', event => {
+    if (route === 'chat' && (event.key === null || event.key === chatStateKey || event.key.startsWith(chatKeyPrefix))) refreshDemoChat();
+  });
+
   function home() {
     return modules.help.render(M, {account, serverEnabled, platform, homeInbox, moduleVisible, moduleWritable});
   }
   function services(){return `<div class="page-heading"><div><div class="eyebrow">ДЛЯ ВАШЕЙ ЖИЗНИ</div><h1>Помощь в каждом деле</h1><p class="subtitle">Выберите то, что важно именно сейчас.</p></div></div><div class="searchbox">${icon('search')}<input type="search" id="service-search" placeholder="Найти: жильё, зарплата, семья…" value="${h(search)}" aria-label="Поиск сервисов"></div><div id="service-groups">${categories.map(cat=>`<section class="service-group"><div class="section-heading"><h2>${cat.name}</h2><span class="muted small">${cat.ids.length} возможностей</span></div><div class="feature-grid">${cat.ids.map(feature).join('')}</div></section>`).join('')}</div><div class="empty" id="search-empty" hidden>${icon('search')}<h3>Ничего не найдено</h3><p>Попробуйте «работа», «документы» или «помощь».</p></div>`;}
   function profile(){return `<div class="page-heading"><div><h1>Мой профиль</h1><p class="subtitle">Настройки, которые делают помощь ближе.</p></div></div><div class="profile-layout"><section class="panel"><div class="profile-intro"><span class="avatar">${h((state.profile.name||'М')[0])}</span><div><h2 data-no-translate>${h(state.profile.name||'Ваш личный помощник')}</h2><p class="muted">${account?'Личный кабинет · синхронизация записей':'Гостевой профиль · на этом устройстве'}</p></div></div>${serverEnabled?`<div class="button-row account-actions">${account?button('Мои обращения','app:case-inbox','file','light'):''}${account?'<a class="btn light" href="/cases/">Обращения и выход</a><a class="btn light" href="/cabinet/">Выбрать кабинет</a>':'<a class="btn light" href="/login/?next=/app/">Войти в личный кабинет</a>'}</div>`:''}<form data-form="app:profile"><div class="form-grid"><label class="field">Как к вам обращаться<input name="name" maxlength="80" autocomplete="given-name" value="${h(state.profile.name)}" placeholder="Ваше имя"></label><label class="field">Город<input name="region" maxlength="100" required value="${h(state.profile.region)}"></label><label class="field">Гражданство<select name="country">${['Кыргызстан','Узбекистан','Таджикистан','Казахстан','Армения','Беларусь','Другое'].map(c=>`<option value="${c}" ${c===state.profile.country?'selected':''}>${c}</option>`).join('')}</select></label></div><button class="btn" type="submit">Сохранить профиль ${icon('check')}</button></form></section><section class="panel"><h2>Как вам удобно</h2><div class="settings-row"><div>${icon('sun')}<span>Оформление</span></div>${button('Выбрать тему','app:theme','chevron','light')}</div><div class="settings-row"><div>${icon('globe')}<span>Язык приложения</span></div>${button('Выбрать язык','app:language','chevron','light')}</div><div class="settings-row"><div>${icon('bell')}<span>Напоминания</span></div>${button('Настроить','app:notifications','chevron','light')}</div></section><section class="panel"><h2>Ваши записи</h2><p class="muted space-top">${account?'Записи сохраняются на сервере в вашем аккаунте. Гостевые записи не перенесены. Файлы остаются на этом устройстве; на другом устройстве их потребуется прикрепить заново.':'Сохраняются только в этом браузере.'} Резервная копия включает записи, но не вложения.</p><div class="button-row">${button('Скачать копию','app:backup','download','light')}${button('Восстановить','app:import','file','light')}${button('Как работает приложение','app:about','info','light')}</div><div class="divider"></div><div class="danger-zone"><div><strong>Очистить данные</strong><p class="small muted">${account?'Очистить личные записи на сервере и локальные вложения этого аккаунта.':'Удалить записи и вложения с этого устройства.'}</p></div>${button('Очистить','app:reset','trash','danger')}</div></section></div>`;}
-  function render(){if(loading || (blocked&&!account)){document.querySelector('#app').innerHTML=connectionGate();scopePortalLinks(document.querySelector('#app'));window.MOST_I18N?.apply(document.querySelector('#app'));return;}if(!['home','services','profile',...Object.keys(modules)].includes(route))route='home';document.title=`${tr(titles[route]||modules[route]?.title||'Мост')} — Мост поддержки`;const lang=window.MOST_I18N?.current()||{flag:'🇷🇺',short:'RU'};document.querySelector('#app').innerHTML=`<a class="skip" href="#main-content">Перейти к содержанию</a><aside class="sidebar">${brand()}<nav class="request-nav" aria-label="Основная навигация">${navItems(false)}</nav><div class="sidebar-bottom"><p class="org">Программа «Мост поддержки»<br>ОФ «САФСПП» · АНО «Институт ЕАЭС»</p></div></aside><div class="app-shell">${portalBase?'<div class="notice" role="note">Тестовая среда. Используйте только вымышленные данные.</div>':''}<header class="topbar"><div class="mobile-brand">${brand()}</div><button class="location" data-action="app:profile">${icon('pin')}<span data-no-translate>${h(state.profile.region)}</span>${icon('down')}</button><div class="top-actions"><button class="bell" data-action="app:notifications" aria-label="Напоминания">${icon('bell')}</button><a class="profile-top" href="#profile"><span class="avatar">${h((state.profile.name||'М')[0])}</span></a>${window.MOST_THEME?.button()||''}<button class="language" data-action="app:language" aria-label="Выбрать язык" aria-haspopup="dialog"><span class="flag" aria-hidden="true">${lang.flag}</span><span class="language-label" data-no-translate>${lang.short}</span>${icon('down')}</button></div></header><main id="main-content" class="content" tabindex="-1"><div class="mode-banner" id="workspace-banner"><span class="mode-dot"></span><span id="workspace-status" role="status">${h(statusText())}</span><button data-action="app:about">Как это работает</button></div>${announcement()}${account&&!isHome()?'<p class="account-note">Личные черновики сохраняются в аккаунте. Вложения остаются на этом устройстве. Для обращения к сотруднику откройте <a href="/cases/">кабинет обращений</a>.</p>':''}${blocked?`<div class="notice warm"><strong>Изменения пока не сохранены</strong><p>${h(loadError)}</p><div class="button-row">${button('Скачать копию','app:backup','download','light')}${button('Загрузить серверную версию','app:reload-confirm','refresh','light')}</div></div>`:''}${!storageOK?'<div class="notice warm">Хранилище недоступно. Скачайте резервную копию перед закрытием страницы.</div>':''}<div class="view-fade">${isHome()?home():route==='services'?services():route==='profile'?profile():`<div class="page-heading"><div><a class="back-link" href="#services">${icon('chevron')}Все сервисы</a><h1>${h(modules[route].title)}</h1><p class="subtitle">${h(modules[route].subtitle||descriptions[route]||'')}</p></div></div>${moduleVisible(route)?modules[route].render(M):'<div class="notice">Раздел пока недоступен.</div>'}`}</div><footer class="footer"><span>Мост поддержки · На каждом шаге рядом.</span><a href="https://migrantmost.ru/" target="_blank" rel="noopener noreferrer">О программе ${icon('arrow')}</a></footer></main></div><nav class="bottom-nav" aria-label="Мобильная навигация">${navItems(true)}</nav>`;applyModuleVisibility(document.querySelector('#app'));scopePortalLinks(document.querySelector('#app'));adjustAccountCopy(document.querySelector('#app'));window.MOST_I18N?.apply(document.querySelector('#app'));if(blocked)document.querySelectorAll('.view-fade input,.view-fade select,.view-fade textarea,.view-fade button').forEach(el=>{el.disabled=true;});refreshStatus();if(route==='services')filterServices(search);if(moduleWritable(route))modules[route]?.afterRender?.(M);if(isHome() && account && !blocked && !homeInbox)void loadHomeInbox();}
+  function render(){if(loading || (blocked&&!account)){document.querySelector('#app').innerHTML=connectionGate();scopePortalLinks(document.querySelector('#app'));window.MOST_I18N?.apply(document.querySelector('#app'));return;}if(!['home','services','chat','profile',...Object.keys(modules)].includes(route))route='home';document.title=`${tr(titles[route]||modules[route]?.title||'Мост')} — Мост поддержки`;const lang=window.MOST_I18N?.current()||{flag:'🇷🇺',short:'RU'};document.querySelector('#app').innerHTML=`<a class="skip" href="#main-content">Перейти к содержанию</a><aside class="sidebar">${brand()}<nav class="request-nav" aria-label="Основная навигация">${navItems(false)}</nav><div class="sidebar-bottom"><p class="org">Программа «Мост поддержки»<br>ОФ «САФСПП» · АНО «Институт ЕАЭС»</p></div></aside><div class="app-shell">${portalBase?'<div class="notice" role="note">Тестовая среда. Используйте только вымышленные данные.</div>':''}<header class="topbar"><div class="mobile-brand">${brand()}</div><button class="location" data-action="app:profile">${icon('pin')}<span data-no-translate>${h(state.profile.region)}</span>${icon('down')}</button><div class="top-actions"><button class="bell" data-action="app:notifications" aria-label="Напоминания">${icon('bell')}</button><a class="profile-top" href="#profile"><span class="avatar">${h((state.profile.name||'М')[0])}</span></a>${window.MOST_THEME?.button()||''}<button class="language" data-action="app:language" aria-label="Выбрать язык" aria-haspopup="dialog"><span class="flag" aria-hidden="true">${lang.flag}</span><span class="language-label" data-no-translate>${lang.short}</span>${icon('down')}</button></div></header><main id="main-content" class="content" tabindex="-1"><div class="mode-banner" id="workspace-banner"><span class="mode-dot"></span><span id="workspace-status" role="status">${h(statusText())}</span><button data-action="app:about">Как это работает</button></div>${announcement()}${account&&!isHome()&&route!=='chat'?'<p class="account-note">Личные черновики сохраняются в аккаунте. Вложения остаются на этом устройстве. Для обращения к сотруднику откройте <a href="/cases/">кабинет обращений</a>.</p>':''}${blocked?`<div class="notice warm"><strong>Изменения пока не сохранены</strong><p>${h(loadError)}</p><div class="button-row">${button('Скачать копию','app:backup','download','light')}${button('Загрузить серверную версию','app:reload-confirm','refresh','light')}</div></div>`:''}${!storageOK?'<div class="notice warm">Хранилище недоступно. Скачайте резервную копию перед закрытием страницы.</div>':''}<div class="view-fade">${isHome()?home():route==='services'?services():route==='chat'?supportChat():route==='profile'?profile():`<div class="page-heading"><div><a class="back-link" href="#services">${icon('chevron')}Все сервисы</a><h1>${h(modules[route].title)}</h1><p class="subtitle">${h(modules[route].subtitle||descriptions[route]||'')}</p></div></div>${moduleVisible(route)?modules[route].render(M):'<div class="notice">Раздел пока недоступен.</div>'}`}</div><footer class="footer"><span>Мост поддержки · На каждом шаге рядом.</span><a href="https://migrantmost.ru/" target="_blank" rel="noopener noreferrer">О программе ${icon('arrow')}</a></footer></main></div><nav class="bottom-nav" aria-label="Мобильная навигация">${navItems(true)}</nav>`;applyModuleVisibility(document.querySelector('#app'));scopePortalLinks(document.querySelector('#app'));adjustAccountCopy(document.querySelector('#app'));window.MOST_I18N?.apply(document.querySelector('#app'));if(blocked)document.querySelectorAll('.view-fade input,.view-fade select,.view-fade textarea,.view-fade button').forEach(el=>{el.disabled=true;});refreshStatus();if(route==='chat'){const log=document.querySelector('.demo-chat-log');if(log)log.scrollTop=log.scrollHeight;}if(route==='services')filterServices(search);if(moduleWritable(route))modules[route]?.afterRender?.(M);if(isHome() && account && !blocked && !homeInbox)void loadHomeInbox();}
   function applyModuleVisibility(root){
     root.querySelectorAll('a[href^="#"]').forEach(link=>{
       const id=link.getAttribute('href').slice(1);
@@ -224,6 +409,12 @@
     if(isHome())render();
   }
   async function appAction(action, el){
+    if(action === 'chat-handoff')return handoffChat();
+    if(action === 'chat-prompt'){
+      const form = document.querySelector('.demo-chat-composer');
+      if(form && !staffChatView())return saveDemoChat(null, form, el.textContent.trim());
+      return;
+    }
     if(action === 'refresh-inbox')return loadHomeInbox();
     if(action === 'guest-draft-login' && M.guestIntakeOpen && moduleWritable('help')){
       if(!window.MOST_GUEST_HANDOFF?.begin(el.dataset.id, portalBase))toast('Не удалось продолжить вход. Черновик остался на устройстве.');
@@ -233,7 +424,7 @@
     if(action==='case-inbox')return go('home');if(action==='reconnect')return connectAccount();if(action==='guest')return enterGuest();if(action==='reload-confirm')return modal('Загрузить серверную версию',`<p>Несохранённые изменения в этой вкладке будут заменены. Сначала скачайте копию.</p><div class="button-row">${button('Скачать копию','app:backup','download','light')}${button('Загрузить серверную версию','app:reload-account','refresh')}</div>`);if(action==='reload-account')return connectAccount();if(action==='close')return close();if(action==='profile')return go('profile');if(action==='theme')return window.MOST_THEME?.openPicker();if(action==='language')return window.MOST_I18N?.openPicker();if(action==='about')return about();if(action==='notifications')return notifications();if(action==='backup'){download('most-support-v2-backup.json',JSON.stringify(state,null,2),'application/json');return;}if(action==='import')return modal('Восстановить записи',`<form data-form="app:import"><div class="notice warm">${account?'Восстановление отправит записи из выбранного файла на сервер и заменит личное пространство текущего аккаунта.':'Восстановление заменит гостевые записи в этом браузере.'} Сначала сохраните текущую резервную копию. Вложения из другого устройства не переносятся.</div><label class="field">Файл резервной копии<input type="file" name="backup" accept="application/json,.json" required></label><label class="check-field"><input type="checkbox" required>Я сохранил текущие записи и хочу заменить их</label><button class="btn" type="submit">Восстановить</button></form>`);if(action==='reset')return modal(account?'Очистить записи аккаунта':'Очистить записи на этом устройстве',`<form data-form="app:reset"><p>${account?'Будут очищены личные записи на сервере и локальные вложения этого аккаунта. Отправленные в кабинет обращения не удаляются.':'Будут удалены гостевые записи и вложения этого приложения.'} Это нельзя отменить без резервной копии.</p><label class="field space-top">Введите УДАЛИТЬ<input name="confirmation" required autocomplete="off" pattern="УДАЛИТЬ"></label><button class="btn danger" type="submit">Удалить данные</button></form>`);if(action==='notify'){if(!('Notification' in window))return toast('Этот браузер не поддерживает уведомления. Используйте календарь.');const granted=await Notification.requestPermission();state.preferences.notifications=granted==='granted';save();toast(granted==='granted'?'Уведомления при открытом приложении включены':'Разрешение не получено. Напоминания доступны в календаре.');}}
   document.addEventListener('click',async e=>{const el=e.target.closest('[data-action]');if(!el)return;const full=el.dataset.action;if(full==='close'){close();return;}if(!full.includes(':'))return;const [id,...parts]=full.split(':'),action=parts.join(':');if(id!=='app'&&!moduleWritable(id)&&!(id==='help'&&action==='file'&&moduleVisible(id)))return;if(!editable()&&!(id==='app'&&['backup','reconnect','guest','close','reload-confirm','reload-account','about','theme','language'].includes(action))){toast('Сначала восстановите подключение.');return;}try{if(id==='app')await appAction(action,el);else await modules[id]?.action?.(action,el,M);}catch(error){console.error(error);toast(error.message||'Не удалось выполнить действие.');}});
   function cleanJSON(value){if(Array.isArray(value))return value.map(cleanJSON);if(value&&typeof value==='object'){const obj={};for(const [k,v] of Object.entries(value))if(!['__proto__','constructor','prototype'].includes(k))obj[k]=cleanJSON(v);return obj;}return value;}
-  document.addEventListener('submit',async e=>{const form=e.target;if(!form.dataset.form)return;e.preventDefault();if(!editable()){toast('Сначала восстановите подключение.');return;}if(!form.reportValidity())return;const [id,...parts]=form.dataset.form.split(':'),name=parts.join(':'),data=new FormData(form),submitter=e.submitter;if(submitter)submitter.disabled=true;try{if(id!=='app'){if(!moduleWritable(id))return;await modules[id]?.submit?.(name,data,form,M);return;}if(name==='profile'){state.profile.name=String(data.get('name')||'').trim().slice(0,80);state.profile.region=String(data.get('region')||'').trim().slice(0,100);state.profile.country=String(data.get('country')||'');save();render();toast('Профиль сохранён');}if(name==='reset'&&data.get('confirmation')==='УДАЛИТЬ'){if(account&&Object.keys(modules).some(id=>!moduleWritable(id)&&JSON.stringify(state.modules[id])!==JSON.stringify(modules[id].seed?.()||{})))throw new Error('В приостановленных разделах есть записи. Обратитесь к администратору для удаления.');const fileIds=await fileOp('readonly',store=>store.getAllKeys());state=initial();if(!await files.saveChanges(fileIds))return;close();render();toast('Данные удалены');}if(name==='import'){const file=data.get('backup');if(!file?.size||file.size>5*1024*1024)throw new Error('Выберите резервную копию JSON не больше 5 МБ.');const next=checkedWorkspace(JSON.parse(await file.text()));state=next;state.preferences=state.preferences||{};save();close();render();toast('Записи восстановлены. Вложения хранятся отдельно.');}}catch(error){console.error(error);toast(error.message||'Не удалось сохранить. Проверьте поля.');}finally{if(submitter?.isConnected)submitter.disabled=false;}});
+  document.addEventListener('submit',async e=>{const form=e.target;if(!form.dataset.form)return;e.preventDefault();if(!editable()){toast('Сначала восстановите подключение.');return;}if(!form.reportValidity())return;const [id,...parts]=form.dataset.form.split(':'),name=parts.join(':'),data=new FormData(form),submitter=e.submitter;if(submitter)submitter.disabled=true;try{if(id!=='app'){if(!moduleWritable(id))return;await modules[id]?.submit?.(name,data,form,M);return;}if(name==='demo-chat')return saveDemoChat(data, form);if(name==='profile'){state.profile.name=String(data.get('name')||'').trim().slice(0,80);state.profile.region=String(data.get('region')||'').trim().slice(0,100);state.profile.country=String(data.get('country')||'');save();render();toast('Профиль сохранён');}if(name==='reset'&&data.get('confirmation')==='УДАЛИТЬ'){if(account&&Object.keys(modules).some(id=>!moduleWritable(id)&&JSON.stringify(state.modules[id])!==JSON.stringify(modules[id].seed?.()||{})))throw new Error('В приостановленных разделах есть записи. Обратитесь к администратору для удаления.');const fileIds=await fileOp('readonly',store=>store.getAllKeys());state=initial();if(!await files.saveChanges(fileIds))return;await resetDemoChat();close();render();toast('Данные удалены');}if(name==='import'){const file=data.get('backup');if(!file?.size||file.size>5*1024*1024)throw new Error('Выберите резервную копию JSON не больше 5 МБ.');const next=checkedWorkspace(JSON.parse(await file.text()));state=next;state.preferences=state.preferences||{};save();close();render();toast('Записи восстановлены. Вложения хранятся отдельно.');}}catch(error){console.error(error);toast(error.message||'Не удалось сохранить. Проверьте поля.');}finally{if(submitter?.isConnected)submitter.disabled=false;}});
   setInterval(()=>{if(!editable()||!moduleWritable('plan')||!state.preferences.notifications||!('Notification' in window)||Notification.permission!=='granted')return;const key=today(),due=(M.data('plan').tasks||[]).filter(t=>!t.done&&t.date===key);if(due.length&&state.preferences.lastNotification!==key){new Notification(tr('Мост поддержки'),{body:`Сегодня в плане: ${due.length}`,tag:'most-v2-today'});state.preferences.lastNotification=key;save();}},60000);
   render();
   M.ready=serverEnabled&&!configMissing?connectAccount():Promise.resolve();

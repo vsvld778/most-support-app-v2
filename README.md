@@ -6,6 +6,7 @@
 - **V1 — отдельный проект:** https://vsvld778.github.io/most-support-app/
 - **Основной сайт:** https://migrantmost.ru/
 - [Мои обращения · мобильная версия в рамке iPhone 18 Pro Max](https://vsvld778.github.io/most-support-app-v2/requests-iphone/)
+- Демо чата поддержки. Откройте [чат с ИИ-помощником](https://vsvld778.github.io/most-support-app-v2/requests-iphone/#chat) и [вид сотрудника](https://vsvld778.github.io/most-support-app-v2/requests-iphone/?view=staff#chat) в двух вкладках одного браузера. После нажатия «Позвать сотрудника» во второй вкладке появится диалог для ручного ответа.
 - **Migrant Wallet, демо на iPhone:** https://vsvld778.github.io/most-support-app-v2/wallet/iphone/
 - **Sphere Wallet, основные функции:** https://vsvld778.github.io/most-support-app-v2/sphere/compact/iphone/?frame=1
 - **Sphere Wallet, 139 экранов:** https://vsvld778.github.io/most-support-app-v2/sphere/iphone/
