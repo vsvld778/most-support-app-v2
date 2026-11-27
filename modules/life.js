@@ -143,7 +143,7 @@
       const item = byId(s.items, el.dataset.id); if (!item) return;
       if (name === 'edit') return skillsForm(M, item);
       if (name === 'remove') return removeDialog(M, 'Удалить запись?', `Запись «${item.title}» и её локальное вложение будут удалены.`, 'skills:delete', item.id);
-      if (name === 'delete') { if (item.attachment) await M.files.remove(item.attachment.id); s.items = s.items.filter(x => x.id !== item.id); return finish(M); }
+      if (name === 'delete') { s.items = s.items.filter(x => x.id !== item.id); if (await M.files.saveChanges(item.attachment ? [item.attachment.id] : [])) { M.close(); M.render(); } return; }
       if (name === 'file' && item.attachment) {
         const file = await M.files.get(item.attachment.id); if (!file) throw Error('Вложение недоступно на этом устройстве.');
         return M.download(item.attachment.name, file, item.attachment.type || 'application/octet-stream');
@@ -167,8 +167,8 @@
       const allowed = ['Опыт работы', 'Обучение', 'Сертификат', 'Навык'];
       const item = { id: old?.id || M.uid(), title: title.slice(0, 180), type: allowed.includes(value(fd, 'type')) ? value(fd, 'type') : 'Навык', organisation: value(fd, 'organisation').slice(0, 180), date: value(fd, 'date'), detail: value(fd, 'detail').slice(0, 4000), attachment };
       if (old) s.items[s.items.indexOf(old)] = item; else s.items.push(item);
-      M.save();
-      if (old?.attachment && old.attachment.id !== attachment?.id) await M.files.remove(old.attachment.id);
+      const removed = old?.attachment && old.attachment.id !== attachment?.id ? [old.attachment.id] : [];
+      if (!await M.files.saveChanges(removed)) return;
       M.close(); M.render();
     }
   };

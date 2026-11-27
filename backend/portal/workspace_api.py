@@ -12,7 +12,7 @@ from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 from .models import UserWorkspace, WorkspaceEvent
-from .platform_controls import feature_modes, published_content, restrict_personal_changes
+from .platform_controls import feature_modes, personal_intake_open, published_content, restrict_personal_changes
 from .ratelimit import allow_request
 
 MAX_BYTES = 48 * 1024
@@ -32,8 +32,10 @@ def authenticated(view):
 @require_GET
 def session(request):
     """A CSRF token is deliberately returned to same-origin JS, not exposed via CORS."""
+    modes = feature_modes(request.user)
     platform = {
-        "modules": {key.split(".", 1)[1]: mode for key, mode in feature_modes(request.user).items()
+        "canSubmitDraft": request.user.is_authenticated and personal_intake_open(modes) and modes["personal.help"] == "on",
+        "modules": {key.split(".", 1)[1]: mode for key, mode in modes.items()
                     if key.startswith("personal.")},
         "announcement": published_content("personal"),
     }

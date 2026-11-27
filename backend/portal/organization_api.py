@@ -32,7 +32,12 @@ def fail(message, error="invalid_data", status=400):
     raise APIError(error, message, status)
 
 
-def api(methods):
+def limit_write(user):
+    if not allow_request("organization-write", str(user.pk), 60, 600):
+        fail("Слишком много изменений. Повторите позже.", "rate_limited", 429)
+
+
+def api(methods, *, rate_in_view=False):
     def decorator(view):
         @wraps(view)
         def wrapped(request, *args, **kwargs):
@@ -63,8 +68,8 @@ def api(methods):
                             fail("Для этой роли доступно только чтение.", "read_only", 403)
                         if settings.PORTAL_INTAKE_MODE == "disabled":
                             fail("Приём и изменение данных пока приостановлены.", "intake_disabled", 403)
-                        if not allow_request("organization-write", str(request.user.pk), 60, 600):
-                            fail("Слишком много изменений. Повторите позже.", "rate_limited", 429)
+                        if not rate_in_view:
+                            limit_write(request.user)
                     try:
                         return view(request, *args, **kwargs)
                     except APIError as exc:
@@ -298,28 +303,47 @@ def request_detail(item, user):
         for message in item.messages.select_related("author").all()]}
 
 
-@api({"GET", "POST"})
+@api({"GET", "POST"}, rate_in_view=True)
 def requests(request):
     organization = request.organization_membership.organization
     if request.method == "GET":
         return JsonResponse({"requests": [request_presentation(item) for item in OrganizationRequest.objects.filter(organization=organization)[:200]]})
-    if feature_modes(request.user, organization)["intake.organization"] != "on":
-        fail("Новые заявки пока не принимаются.", "module_unavailable", 409)
-    data = payload(request, {"title", "category", "body", "projectId", "testDataOnly", "privacyConsent"}, {"title", "category", "body"})
+    try:
+        if feature_modes(request.user, organization)["intake.organization"] != "on":
+            fail("Новые заявки пока не принимаются.", "module_unavailable", 409)
+        data = payload(request, {"title", "category", "body", "projectId", "testDataOnly", "privacyConsent", "submissionId"},
+            {"title", "category", "body"})
+        submission_id = identifier(data["submissionId"]) if "submissionId" in data else None
+    except APIError:
+        limit_write(request.user)
+        raise
+    # The API transaction already holds this author's membership lock.
+    previous = None
+    if submission_id:
+        previous = OrganizationRequest.objects.filter(organization=organization, created_by=request.user, submission_id=submission_id).first()
+    if previous is None:
+        limit_write(request.user)
     text_value(data["title"], 180, True)
     text_value(data["body"], 6000, True)
     if data["category"] not in OrganizationRequest.Category.values:
         fail("Выберите услугу из списка.")
     project_id = identifier(data.get("projectId"), optional=True)
+    if settings.PORTAL_INTAKE_MODE == "live" and data.get("privacyConsent") is not True:
+        fail("Необходимо согласие с условиями обработки обращения.", "consent_required")
+    if previous:
+        if (previous.title, previous.category, previous.body, previous.project_id) != (
+                data["title"].strip(), data["category"], data["body"].strip(), project_id):
+            fail(f"Заявка {previous.reference} уже принята с другими данными. Для нового обращения откройте новую заявку.",
+                "submission_conflict", 409)
+        return JsonResponse(request_detail(previous, request.user))
     if project_id:
         record = OrganizationWorkspace.objects.filter(organization=organization).first()
         if not record or str(project_id) not in {item["id"] for item in record.data["projects"]}:
             fail("Проект этой организации не найден.", "project_not_found", 404)
-    if settings.PORTAL_INTAKE_MODE == "live" and data.get("privacyConsent") is not True:
-        fail("Необходимо согласие с условиями обработки обращения.", "consent_required")
     if not allow_request("organization-request-create", str(request.user.pk), 8, 3600):
         fail("Слишком много обращений. Повторите позже.", "rate_limited", 429)
     item = OrganizationRequest.objects.create(organization=organization, created_by=request.user,
+        submission_id=submission_id,
         title=data["title"].strip(), category=data["category"], body=data["body"].strip(), project_id=project_id,
         is_test=settings.PORTAL_INTAKE_MODE == "test", consented_at=timezone.now(),
         policy_version="synthetic-test" if settings.PORTAL_INTAKE_MODE == "test" else settings.PORTAL_POLICY_VERSION)

@@ -107,6 +107,10 @@ def feature_modes(user, organization=None):
     return modes
 
 
+def personal_intake_open(modes):
+    return settings.PORTAL_INTAKE_MODE in {"test", "live"} and modes["intake.personal"] == "on"
+
+
 def published_content(target):
     item = ContentRevision.objects.filter(block__target=target).first()
     if item is None:

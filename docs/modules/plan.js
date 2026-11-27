@@ -149,9 +149,11 @@
         if(attachment&&attachment.size){if(attachment.size>10*1024*1024)throw new Error('Размер файла должен быть не больше 10 МБ.');file=await M.files.put(attachment);}
         if(item){Object.assign(item,{name:title,date,note});item.files=item.files||[];if(file)item.files.push(file);}else d.items.push({id:M.uid(),name:title,date,note,files:file?[file]:[],created:M.today()});
       }
-      if(name==='delete'&&item){for(const file of item.files||[])await M.files.remove(file.id);d.items=d.items.filter(x=>x.id!==id);}
-      if(name==='remove-file'&&item){const fileID=get(fd,'file',100);await M.files.remove(fileID);item.files=(item.files||[]).filter(x=>x.id!==fileID);}
-      M.save();M.close();M.render();
+      let removed = [];
+      if(name==='delete'&&item){removed=(item.files||[]).map(file=>file.id);d.items=d.items.filter(x=>x.id!==id);}
+      if(name==='remove-file'&&item){const fileID=get(fd,'file',100);removed=[fileID];item.files=(item.files||[]).filter(x=>x.id!==fileID);}
+      if(!await M.files.saveChanges(removed))return;
+      M.close();M.render();
     }
   };
 

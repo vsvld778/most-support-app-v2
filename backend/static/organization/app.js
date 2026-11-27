@@ -207,7 +207,7 @@
   }
   function newRequest(preset = {}) {
     if(!canWrite())return;
-    openModal(preset.category==='team'?'Запросить изменение доступа':DEMO?'Создать демо-заявку':'Новая заявка в фонд',`<form data-form="request"><div class="form-error" role="alert"></div>${field('Коротко о вопросе','title',preset.title,{required:true,max:180})}${select('Категория','category',categories,preset.category||'consultation')}${select('Проект','projectId',projectOptions(),preset.projectId||'')}${field('Что требуется вашей организации','body',preset.body,{area:true,required:true,max:6000,hint:'Опишите цель, важные обстоятельства и удобный следующий шаг. Не добавляйте паспортные номера и банковские реквизиты.'})}${writeConfirmation(true)}<div class="form-actions"><button class="btn" type="submit">${DEMO?'Сохранить в демо':'Отправить заявку'}</button></div></form>`,DEMO?'Учебная заявка сохранится только в этом браузере.':preset.category==='team'?'Опишите, кому и какой доступ нужен. Изменения внесёт администратор после проверки.':'Заявку увидят участники вашей организации и сотрудники фонда.');
+    openModal(preset.category==='team'?'Запросить изменение доступа':DEMO?'Создать демо-заявку':'Новая заявка в фонд',`<form data-form="request" data-submission-id="${uid()}"><div class="form-error" role="alert"></div>${field('Коротко о вопросе','title',preset.title,{required:true,max:180})}${select('Категория','category',categories,preset.category||'consultation')}${select('Проект','projectId',projectOptions(),preset.projectId||'')}${field('Что требуется вашей организации','body',preset.body,{area:true,required:true,max:6000,hint:'Опишите цель, важные обстоятельства и удобный следующий шаг. Не добавляйте паспортные номера и банковские реквизиты.'})}${writeConfirmation(true)}<div class="form-actions"><button class="btn" type="submit">${DEMO?'Сохранить в демо':'Отправить заявку'}</button></div></form>`,DEMO?'Учебная заявка сохранится только в этом браузере.':preset.category==='team'?'Опишите, кому и какой доступ нужен. Изменения внесёт администратор после проверки.':'Заявку увидят участники вашей организации и сотрудники фонда.');
   }
   async function saveWorkspace(next, confirmation) {
     if(DEMO){const update=clone(demo);update.data=next;update.revision++;persistDemo(update);return;}
@@ -228,12 +228,19 @@
     const confirm=confirmations(data);
     if(!DEMO&&session.intakeMode==='test'&&!confirm.testDataOnly)throw new Error('Подтвердите использование только вымышленных данных.');
     if(name==='request') {
-      const payload={title:str(data,'title',180),category:str(data,'category',30),body:str(data,'body',6000),projectId:str(data,'projectId',36),...confirm};
+      const payload={submissionId:form.dataset.submissionId,title:str(data,'title',180),category:str(data,'category',30),body:str(data,'body',6000),projectId:str(data,'projectId',36),...confirm};
       let result;
-      if(DEMO){const next=clone(demo),time=now(),rid=uid(),record={id:rid,reference:'DEMO-'+String(next.requests.length+1).padStart(3,'0'),title:payload.title,category:payload.category,body:payload.body,projectId:payload.projectId,status:'new',statusLabel:'Сохранена в демо',isTest:true,createdAt:time,updatedAt:time};result={request:record,messages:[]};next.requests.unshift(record);next.details[rid]=result;persistDemo(next);}else result=await api('requests/',{method:'POST',body:JSON.stringify(payload)});
-      if(!result.request?.id)throw new Error('Не удалось получить номер заявки. Обновите список перед повторной отправкой.');
+      if(DEMO){const next=clone(demo),time=now(),rid=uid(),record={id:rid,reference:'DEMO-'+String(next.requests.length+1).padStart(3,'0'),title:payload.title,category:payload.category,body:payload.body,projectId:payload.projectId,status:'new',statusLabel:'Сохранена в демо',isTest:true,createdAt:time,updatedAt:time};result={request:record,messages:[]};next.requests.unshift(record);next.details[rid]=result;persistDemo(next);}else {
+        try {
+          result=await api('requests/',{method:'POST',body:JSON.stringify(payload)});
+        } catch (error) {
+          if(error instanceof TypeError)throw new Error('Ответ сервера не получен. Отправьте эту форму ещё раз, чтобы получить номер заявки.');
+          throw error;
+        }
+      }
+      if(!result.request?.id)throw new Error('Не удалось получить номер заявки. Отправьте эту форму ещё раз.');
       if(!DEMO){requests=[result.request,...requests.filter(r=>r.id!==result.request.id)];details.set(result.request.id,result);}
-      closeModal();go('request/'+result.request.id);notify(DEMO?'Заявка сохранена в демо. В фонд она не отправлена.':'Заявка создана. Номер: '+result.request.reference);return;
+      closeModal();go('request/'+result.request.id);notify(DEMO?'Заявка сохранена в демо. В фонд она не отправлена.':'Заявка принята. Номер: '+result.request.reference);return;
     }
     if(name==='message'){
       const body=str(data,'body',4000);let result;

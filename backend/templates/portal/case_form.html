@@ -9,6 +9,13 @@
 <div class="form-layout">
   <section class="panel panel-accent form-panel" aria-labelledby="case-form-title">
     <h2 id="case-form-title">Ваш вопрос</h2><p>Поля со звёздочкой обязательны.</p>
+    {% if from_draft %}
+    <p role="note">Из личного черновика перенесены название, тема и описание. Проверьте их перед отправкой. Файлы и личные заметки остаются в черновике.</p>
+    {% if draft_topic %}<p>Тема черновика — {{ draft_topic }}. Выбранную категорию можно изменить ниже.</p>{% endif %}
+    {% if form.title.value|length > form.fields.title.max_length or form.description.value|length > form.fields.description.max_length %}
+    <p class="staging-banner" role="alert">Сократите текст перед отправкой. Максимальная длина названия — {{ form.fields.title.max_length }} символов, описания — {{ form.fields.description.max_length }}. Полный исходный текст сохранён в черновике.</p>
+    {% endif %}
+    {% endif %}
     {% if intake_mode == 'test' %}<div class="staging-banner" role="note">Используйте только вымышленные данные. Обращения в этом кабинете не передаются для оказания реальной помощи.</div>{% endif %}
     <form method="post" action="{% url 'case_create' %}">
       {% csrf_token %}{% include 'components/form_fields.html' %}

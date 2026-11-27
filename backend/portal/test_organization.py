@@ -1,11 +1,14 @@
 import copy
 import json
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import patch
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import Client, RequestFactory, TestCase, override_settings
+from django.db import connections
+from django.test import Client, RequestFactory, TestCase, TransactionTestCase, override_settings, skipUnlessDBFeature
 from django.urls import reverse
 from .admin import OrganizationReplyForm
 from .platform_controls import FeatureSetting
@@ -206,6 +209,59 @@ class OrganizationAPITests(TestCase):
         OrganizationWorkspace.objects.create(organization=self.other_org, data=data)
         self.assertEqual(self.write("organization_requests", self.request_payload(projectId=project_id)).status_code, 404)
 
+    def test_request_replay_returns_same_number_and_does_not_spend_write_or_intake_quota(self):
+        payload = self.request_payload(submissionId=str(uuid.uuid4()))
+        first = self.write("organization_requests", payload)
+        self.assertEqual(first.status_code, 201)
+        with patch("portal.organization_api.allow_request", return_value=False) as limit:
+            replay = self.write("organization_requests", payload)
+            self.assertEqual(replay.status_code, 200)
+            self.assertEqual(replay.json(), first.json())
+            limit.assert_not_called()
+            self.assertEqual(self.write("organization_requests", {**payload, "submissionId": str(uuid.uuid4())}).status_code, 429)
+        fresh = self.write("organization_requests", {**payload, "submissionId": str(uuid.uuid4())})
+        self.assertEqual(fresh.status_code, 201)
+        self.assertNotEqual(fresh.json()["request"]["reference"], first.json()["request"]["reference"])
+        self.assertEqual(OrganizationEvent.objects.filter(event_type="request_created").count(), 2)
+
+    def test_reused_key_with_changed_payload_reports_original_reference(self):
+        payload = self.request_payload(submissionId=str(uuid.uuid4()))
+        first = self.write("organization_requests", payload).json()["request"]
+        changed = self.write("organization_requests", {**payload, "body": "Исправленное описание"})
+        self.assertEqual(changed.status_code, 409)
+        self.assertEqual(changed.json()["error"], "submission_conflict")
+        self.assertIn(first["reference"], changed.json()["message"])
+        self.assertEqual(OrganizationRequest.objects.get(public_id=first["id"]).body, payload["body"])
+        self.assertEqual(OrganizationEvent.objects.filter(event_type="request_created").count(), 1)
+
+    def test_submission_key_is_scoped_to_author_and_organization(self):
+        payload = self.request_payload(submissionId=str(uuid.uuid4()))
+        OrganizationMembership.objects.create(user=self.manager, organization=self.other_org)
+        first = self.write("organization_requests", payload).json()["request"]
+        other_org = self.write("organization_requests", payload, org=self.other_org)
+        self.client.force_login(self.editor)
+        other_author = self.write("organization_requests", payload)
+        self.assertEqual([other_org.status_code, other_author.status_code], [201, 201])
+        self.assertEqual(len({first["id"], other_org.json()["request"]["id"], other_author.json()["request"]["id"]}), 3)
+        self.assertEqual(self.write("organization_requests", payload, org=self.other_org).status_code, 403)
+
+    def test_invalid_key_and_failed_validation_do_not_reserve_a_submission(self):
+        payload = self.request_payload(submissionId=str(uuid.uuid4()))
+        for changes in ({"submissionId": "bad"}, {"submissionId": ""}, {"submissionId": None}, {"body": ""}):
+            self.assertEqual(self.write("organization_requests", {**payload, **changes}).status_code, 400)
+        self.assertEqual(self.write("organization_requests", payload).status_code, 201)
+        with override_settings(PORTAL_INTAKE_MODE="disabled"):
+            self.assertEqual(self.write("organization_requests", payload).status_code, 403)
+        OrganizationMembership.objects.filter(organization=self.org, user=self.manager).update(role="viewer")
+        self.assertEqual(self.write("organization_requests", payload).status_code, 403)
+
+    def test_clients_without_keys_can_still_create_independent_requests(self):
+        payload = self.request_payload()
+        first = self.write("organization_requests", payload)
+        second = self.write("organization_requests", payload)
+        self.assertEqual([first.status_code, second.status_code], [201, 201])
+        self.assertNotEqual(first.json()["request"]["reference"], second.json()["request"]["reference"])
+
     def test_messages_are_real_scoped_and_cannot_impersonate_staff(self):
         for extra in ({"author": self.staff.pk}, {"isStaff": True}, {"audience": "internal"}):
             self.assertEqual(self.write("organization_request_detail", {"body": "Сообщение", "testDataOnly": True, **extra}, detail=True).status_code, 400)
@@ -283,3 +339,33 @@ class OrganizationAPITests(TestCase):
             registered = admin.site._registry[model]
             self.assertFalse(registered.has_change_permission(request))
             self.assertFalse(registered.has_delete_permission(request))
+
+
+@override_settings(PORTAL_INTAKE_MODE="test")
+class ConcurrentOrganizationSubmissionTests(TransactionTestCase):
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_simultaneous_submissions_create_one_request_and_one_event(self):
+        user = get_user_model().objects.create_user("team@example.test")
+        org = Organization.objects.create(name="Тестовая организация", is_approved=True)
+        OrganizationMembership.objects.create(user=user, organization=org)
+        clients = [Client(), Client()]
+        for client in clients:
+            client.force_login(user)
+        url = reverse("organization_requests", query={"organization": org.pk})
+        payload = {"submissionId": str(uuid.uuid4()), "title": "Проверка", "category": "consultation",
+                   "body": "Синтетический вопрос", "testDataOnly": True}
+        start = Barrier(2)
+
+        def post(client):
+            try:
+                start.wait(timeout=10)
+                response = client.post(url, payload, content_type="application/json")
+                return response.status_code, response.json()["request"]["reference"]
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(post, clients))
+        item = OrganizationRequest.objects.get()
+        self.assertCountEqual(results, [(201, item.reference), (200, item.reference)])
+        self.assertEqual(item.events.filter(event_type="request_created").count(), 1)

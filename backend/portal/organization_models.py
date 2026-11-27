@@ -46,6 +46,7 @@ class OrganizationRequest(models.Model):
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     organization = models.ForeignKey("portal.Organization", on_delete=models.PROTECT, related_name="organization_requests", verbose_name="Организация")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, editable=False)
+    submission_id = models.UUIDField(null=True, editable=False)
     title = models.CharField("Тема", max_length=180)
     category = models.CharField("Услуга", max_length=20, choices=Category.choices)
     body = models.TextField("Описание", max_length=6000)
@@ -61,6 +62,10 @@ class OrganizationRequest(models.Model):
         ordering = ["-updated_at", "-pk"]
         verbose_name = "обращение организации"
         verbose_name_plural = "обращения организаций"
+        constraints = [
+            models.UniqueConstraint(fields=("organization", "created_by", "submission_id"),
+                condition=models.Q(submission_id__isnull=False), name="portal_org_request_submission"),
+        ]
 
     @property
     def reference(self):

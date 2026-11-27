@@ -116,6 +116,7 @@ class SupportCase(models.Model):
         OTHER = "other", "Другой вопрос"
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cases", verbose_name="Заявитель")
+    submission_id = models.UUIDField(null=True, editable=False)
     title = models.CharField("Кратко о вопросе", max_length=180)
     category = models.CharField("Тема", max_length=20, choices=Category.choices)
     description = models.TextField("Опишите ситуацию", max_length=6000)
@@ -142,6 +143,10 @@ class SupportCase(models.Model):
         ordering = ["-updated_at"]
         verbose_name = "обращение"
         verbose_name_plural = "обращения"
+        constraints = [
+            models.UniqueConstraint(fields=("owner", "submission_id"),
+                condition=models.Q(submission_id__isnull=False), name="portal_case_owner_submission")
+        ]
 
     @property
     def reference(self):

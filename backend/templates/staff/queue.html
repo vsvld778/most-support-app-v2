@@ -19,4 +19,14 @@
 </a>
 {% empty %}<div class="panel"><h2>В этой очереди пока пусто</h2><p>Измените фильтр, чтобы посмотреть другие дела.</p></div>{% endfor %}
 </div>
+{% if page.has_other_pages %}
+<nav class="tabs" aria-label="Страницы очереди">
+{% if page.has_previous %}<a rel="prev" href="{% querystring page=page.previous_page_number %}">← Назад</a>{% endif %}
+{% for number in page_numbers %}
+{% if number == page.paginator.ELLIPSIS %}<span>{{ number }}</span>
+{% else %}<a aria-label="Страница {{ number }}" href="{% querystring page=number %}"{% if number == page.number %} aria-current="page"{% endif %}>{{ number }}</a>{% endif %}
+{% endfor %}
+{% if page.has_next %}<a rel="next" href="{% querystring page=page.next_page_number %}">Далее →</a>{% endif %}
+</nav>
+{% endif %}
 {% endblock %}

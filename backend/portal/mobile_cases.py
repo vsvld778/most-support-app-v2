@@ -1,10 +1,9 @@
-from django.conf import settings
 from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from .models import CaseMessage, SupportCase
-from .platform_controls import feature_modes
+from .platform_controls import feature_modes, personal_intake_open
 from .workspace_api import authenticated
 
 
@@ -19,7 +18,7 @@ def card(item):
 @authenticated
 def inbox(request):
     items = SupportCase.objects.filter(owner=request.user).order_by("-updated_at", "-pk")[:60]
-    creating = settings.PORTAL_INTAKE_MODE in {"test", "live"} and feature_modes(request.user)["intake.personal"] == "on"
+    creating = personal_intake_open(feature_modes(request.user))
     return JsonResponse({"cases": [card(item) for item in items], "newUrl": reverse("case_create") if creating else ""})
 
 

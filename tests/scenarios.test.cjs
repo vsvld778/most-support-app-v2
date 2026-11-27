@@ -38,7 +38,8 @@ function setup() {
     addCase(input){return modules.help.createDraft(M,input);},
     files:{
       async put(file){const item={id:M.uid(),name:file.name,size:file.size,type:file.type};blobs.set(item.id,file);return item;},
-      async get(id){return blobs.get(id);},async remove(id){blobs.delete(id);}
+      async get(id){return blobs.get(id);},async remove(id){blobs.delete(id);},
+      async saveChanges(ids){M.save();for(const id of ids)blobs.delete(id);return true;}
     }
   };
   return {M,modules,state,calls,blobs,

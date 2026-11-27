@@ -99,9 +99,10 @@
         if (from && to && from > to) throw new Error('Начало периода должно быть раньше окончания.');
         await saveFiles(M, fd, data.dossier.files);
         Object.assign(data.dossier, {title:text(fd,'title',160), from, to, note:text(fd,'note')});
-      } else if (name === 'delete-file') { await M.files.remove(fd.get('id')); data.dossier.files = data.dossier.files.filter(f => f.id !== fd.get('id')); }
+      } else if (name === 'delete-file') { data.dossier.files = data.dossier.files.filter(f => f.id !== fd.get('id')); }
       else return;
-      M.save(); M.close(); M.render(); M.toast('Сохранено на этом устройстве');
+      if (!await M.files.saveChanges(name === 'delete-file' ? [fd.get('id')] : [])) return;
+      M.close(); M.render(); M.toast('Сохранено на этом устройстве');
     }
   };
 
@@ -172,9 +173,11 @@
       }else if(name==='item'){const item={id:text(fd,'id')||M.uid(),title:text(fd,'title',160),date:date(fd.get('date')),note:text(fd,'note')};if(!item.title)throw new Error('Укажите название записи.');const at=d.inventory.findIndex(x=>x.id===item.id);if(at<0)d.inventory.push(item);else d.inventory[at]=item;
       }else if(name==='delete-item')d.inventory=d.inventory.filter(x=>x.id!==fd.get('id'));
       else if(name==='attach')await saveFiles(M,fd,d.files);
-      else if(name==='delete-file'){await M.files.remove(fd.get('id'));d.files=d.files.filter(f=>f.id!==fd.get('id'));}
+      else if(name==='delete-file'){d.files=d.files.filter(f=>f.id!==fd.get('id'));}
       else if(name==='remind'){const day=date(fd.get('date'));M.addTask({title:'Оплатить жильё'+(d.lease.rent?' · '+M.money(d.lease.rent):''),date:day,detail:d.lease.address||'Проверьте условия и сохраните подтверждение платежа',source:'housing'});M.close();M.go('plan');return;}
-      else return;M.save();M.close();M.render();M.toast('Сохранено на этом устройстве');
+      else return;
+      if(!await M.files.saveChanges(name==='delete-file'?[fd.get('id')]:[]))return;
+      M.close();M.render();M.toast('Сохранено на этом устройстве');
     }
   };
 })();

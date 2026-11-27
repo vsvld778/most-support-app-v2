@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import uuid
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
@@ -60,6 +61,7 @@ class SignupForm(UserCreationForm):
         return cleaned
 
 class SupportCaseForm(forms.ModelForm):
+    submission_id = forms.UUIDField(initial=uuid.uuid4, required=False, widget=forms.HiddenInput)
     test_data_only = forms.BooleanField(label="Подтверждаю: это вымышленная ситуация без реальных персональных данных", required=False)
     privacy_consent = forms.BooleanField(label="Согласен на обработку данных для рассмотрения обращения", required=False)
 

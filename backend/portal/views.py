@@ -1,3 +1,5 @@
+import re
+import uuid
 from types import SimpleNamespace
 from django.conf import settings
 from django.contrib import messages
@@ -7,7 +9,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.core.exceptions import PermissionDenied
 from django.db import transaction, connection
 from django.db.models import Count, Q
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -15,8 +17,8 @@ from django.views.csrf import csrf_failure
 from django.views.decorators.http import require_GET, require_http_methods
 from .access import approved_organizations, partner_cases
 from .forms import CaseMessageForm, EmailAuthenticationForm, SignupForm, SupportCaseForm
-from .models import CaseEvent, CaseMessage, SupportCase
-from .platform_controls import feature_modes
+from .models import CaseEvent, CaseMessage, SupportCase, User, UserWorkspace
+from .platform_controls import feature_modes, personal_intake_open
 from .ratelimit import allow_request, client_ip
 from .staff_access import has_desk
 
@@ -84,29 +86,83 @@ def dashboard(request):
         waiting=Count("id", filter=Q(status="waiting")), resolved=Count("id", filter=Q(status__in=["resolved", "closed"])))
     return render(request, "portal/dashboard.html", {"cases": cases[:100], "stats": stats})
 
+def draft_case_initial(owner, draft_id):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", draft_id):
+        raise Http404
+    drafts = UserWorkspace.objects.filter(owner=owner).values_list("data__modules__help__cases", flat=True).first()
+    if not isinstance(drafts, list):
+        raise Http404
+    matches = [item for item in drafts if isinstance(item, dict) and item.get("id") == draft_id]
+    if len(matches) != 1:
+        raise Http404
+    draft = matches[0]
+    if not all(isinstance(draft.get(field), str) for field in ("title", "text")):
+        raise Http404
+    topics = {
+        "Документы и пребывание": SupportCase.Category.DOCUMENTS,
+        "Работа и зарплата": SupportCase.Category.EMPLOYMENT,
+        "Переезд и адаптация": SupportCase.Category.PREARRIVAL,
+        "Жильё": SupportCase.Category.ADAPTATION,
+        "Семья и дети": SupportCase.Category.ADAPTATION,
+        "Обучение": SupportCase.Category.ADAPTATION,
+    }
+    topic = draft.get("topic")
+    return {
+        "title": draft["title"], "description": draft["text"],
+        "category": topics.get(topic, SupportCase.Category.OTHER) if isinstance(topic, str) else SupportCase.Category.OTHER,
+        "draft_topic": topic if isinstance(topic, str) else "",
+        "submission_id": uuid.uuid5(uuid.NAMESPACE_URL, f"urn:most-support:case-draft:{owner.pk}:{draft_id}"),
+    }
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def case_create(request):
-    if settings.PORTAL_INTAKE_MODE == "disabled" or feature_modes(request.user)["intake.personal"] != "on":
+    modes = feature_modes(request.user)
+    if not personal_intake_open(modes):
         messages.info(request, "Приём обращений ещё не открыт.")
         return redirect("dashboard")
-    form = SupportCaseForm(request.POST or None, initial={"preferred_language": request.user.preferred_language})
+    initial = {"preferred_language": request.user.preferred_language}
+    from_draft = request.method == "GET" and "draft" in request.GET
+    if from_draft:
+        if modes["personal.help"] != "on":
+            raise Http404
+        initial.update(draft_case_initial(request.user, request.GET["draft"]))
+        previous = SupportCase.objects.filter(owner=request.user, submission_id=initial["submission_id"]).first()
+        if previous:
+            return redirect(previous)
+    form = SupportCaseForm(request.POST if request.method == "POST" else None, initial=initial)
+    status = 200
     if request.method == "POST":
-        if not allow_request("case-create", str(request.user.pk), 8, 3600):
-            form.add_error(None, "Слишком много обращений за короткое время. Повторите позже.")
-            return render(request, "portal/case_form.html", {"form": form}, status=429)
-        if form.is_valid():
-            with transaction.atomic():
+        valid = form.is_valid()
+        submission_id = form.cleaned_data.get("submission_id")
+        with transaction.atomic():
+            if valid and submission_id:
+                # Concurrent retries must observe the first committed case before consuming quota.
+                User.objects.select_for_update().only("pk").get(pk=request.user.pk)
+                previous = SupportCase.objects.filter(owner=request.user, submission_id=submission_id).first()
+                if previous:
+                    messages.info(request, "Эта форма уже отправлена. Открыто ваше первоначальное обращение.")
+                    return redirect(previous)
+            if not allow_request("case-create", str(request.user.pk), 8, 3600):
+                form.add_error(None, "Слишком много обращений за короткое время. Повторите позже.")
+                status = 429
+            elif valid:
                 case = form.save(commit=False)
                 case.owner = request.user
+                case.submission_id = submission_id
                 case.is_test = settings.PORTAL_INTAKE_MODE == "test"
                 case.policy_version = "synthetic-test" if case.is_test else settings.PORTAL_POLICY_VERSION
                 case.consented_at = timezone.now()
                 case.save()
                 CaseEvent.objects.create(case=case, actor=request.user, event_type="created", detail={"test": case.is_test})
-            messages.success(request, "Тестовое обращение сохранено." if case.is_test else "Обращение сохранено. Его номер доступен в кабинете.")
-            return redirect(case)
-    return render(request, "portal/case_form.html", {"form": form})
+                messages.success(request, "Тестовое обращение сохранено." if case.is_test else "Обращение сохранено. Его номер доступен в кабинете.")
+                return redirect(case)
+        if "submission_id" in form.errors:
+            form.add_error(None, "Не удалось распознать форму. Откройте новую форму обращения и повторите отправку.")
+    return render(request, "portal/case_form.html", {
+        "form": form, "from_draft": from_draft, "draft_topic": initial.get("draft_topic", ""),
+    }, status=status)
 
 def add_message(request, case, audience, form):
     if settings.PORTAL_INTAKE_MODE == "disabled" or feature_modes(request.user)["intake.personal"] not in {"on", "pause"}:

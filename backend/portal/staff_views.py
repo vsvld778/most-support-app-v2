@@ -3,8 +3,9 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Value
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -45,7 +46,7 @@ def queue(request):
     view = view if view in dict(VIEWS) else "open"
     kind = request.GET.get("kind", "")
     term = request.GET.get("q", "").strip()[:100]
-    rows = []
+    sources = {}
     for prefix, model in MODELS.items():
         if kind in MODELS and kind != prefix:
             continue
@@ -63,13 +64,29 @@ def queue(request):
             if ref == prefix.upper() and number.isdecimal() and len(number) <= 16:
                 query |= Q(pk=int(number))
             items = items.filter(query)
-        rows.extend(items.order_by("-updated_at", "-pk")[:60])
-    rows.sort(key=lambda item: item.updated_at, reverse=True)
-    for item in rows[:60]:
+        sources[prefix] = items
+
+    # Page over both tables together, then load only the visible case cards.
+    indices = [
+        items.order_by().annotate(source=Value(prefix)).values_list("updated_at", "source", "pk")
+        for prefix, items in sources.items()
+    ]
+    index = indices[0].union(*indices[1:], all=True) if len(indices) > 1 else indices[0]
+    paginator = Paginator(index.order_by("-updated_at", "source", "-pk"), 60)
+    page = paginator.get_page(request.GET.get("page"))
+    page_keys = [(source, pk) for _, source, pk in page]
+    cards = {}
+    for prefix, items in sources.items():
+        keys = [pk for source, pk in page_keys if source == prefix]
+        for pk, item in items.in_bulk(keys).items():
+            cards[prefix, pk] = item
+    rows = [cards[key] for key in page_keys if key in cards]
+    for item in rows:
         item.desk_url = record_url(item)
         item.desk_assignment = getattr(item, "staff_assignment", None)
     return render(request, "staff/queue.html", desk_context(
-        request, items=rows[:60], selection=view, kind=kind, term=term, views=VIEWS,
+        request, items=rows, selection=view, kind=kind, term=term, views=VIEWS,
+        page=page, page_numbers=paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1),
     ))
 
 

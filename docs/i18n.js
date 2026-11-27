@@ -13,6 +13,8 @@
   const translations=Object.create(null);
   // Russian | Kyrgyz | Uzbek | Tajik. Stored form values remain in Russian.
   const rows=`
+Перейти к отправке|Жөнөтүүгө өтүү|Yuborishga oʻtish|Гузаштан ба ирсол
+Личный черновик|Жеке сомдомо|Shaxsiy qoralama|Пешнависи шахсӣ
 В гостевом режиме записи и файлы сохраняются в этом браузере.|Конок режиминде жазуулар жана файлдар ушул браузерде сакталат.|Mehmon rejimida yozuvlar va fayllar shu brauzerda saqlanadi.|Дар ҳолати меҳмон сабтҳо ва файлҳо дар ҳамин браузер нигоҳ дошта мешаванд.
 Здесь можно вести личный план и готовить черновики обращений.|Бул жерден жеке план түзүп, кайрылуулардын долбоорун даярдай аласыз.|Bu yerda shaxsiy reja yuritish va murojaat qoralamalarini tayyorlash mumkin.|Дар ин ҷо метавонед нақшаи шахсиро пеш баред ва пешнависи муроҷиатҳоро омода кунед.
 На общем устройстве избегайте хранения личных документов и контактов.|Жалпы колдонулган түзмөктө жеке документтерди жана байланыш маалыматтарын сактабаңыз.|Umumiy qurilmada shaxsiy hujjatlar va aloqa maʼlumotlarini saqlamang.|Дар дастгоҳи муштарак ҳуҷҷатҳои шахсӣ ва маълумоти тамосро нигоҳ надоред.
