@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 142" fill="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop offset=".06" stop-color="white" stop-opacity=".86"/>
+      <stop offset=".66" stop-color="white"/>
+      <stop offset=".84" stop-color="white" stop-opacity=".64"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="142">
+      <path fill="url(#mist)" d="M0 0h240v142H0z"/>
+    </mask>
+    <linearGradient id="span" x1="0" x2="1" y2="0">
+      <stop stop-color="#58b3a0" stop-opacity=".18"/>
+      <stop offset=".32" stop-color="#77c8b3" stop-opacity=".47"/>
+      <stop offset=".72" stop-color="#6ec0ac" stop-opacity=".33"/>
+      <stop offset="1" stop-color="#6ec0ac" stop-opacity=".16"/>
+    </linearGradient>
+    <radialGradient id="amber">
+      <stop stop-color="#e8bb71" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#f6aa42" stop-opacity="0"/>
+    </radialGradient>
+    <g id="lamp">
+      <path d="M0 2V0" stroke="#92b6a3" stroke-width=".6" opacity=".5"/>
+      <circle r="4.2" fill="url(#amber)"/>
+      <circle r=".85" fill="#f7c882"/>
+    </g>
+    <g id="tower" stroke-linejoin="round" stroke-linecap="round">
+      <g stroke="#6bc4b0" stroke-width=".59" opacity=".63">
+        <path d="M-19 106.4 76 12 155 87M-7 105 76 14.5 150 87.6M5 103.8 76 17 145 88.2M16 102.6 76 19.5 140 88.8M26 101.6 76 22 135 89.3M35 100.5 76 24.5 129 90M43 99.7 76 27 123 90.6M50 98.9 76 29.5 117 91.3M56 98.2 76 32 111 92M61 97.7 76 34.5 105 92.6"/>
+        <path d="M-10 101 78 12 151 84.8M12 99 78 17 140 86M31 97.2 78 22 129 87M48 95.6 78 27 117 88.3" opacity=".45"/>
+      </g>
+      <path d="m59 121 16-112 3-2 4 1 14 114h-7L78 37 66 121Z" fill="#103c38" stroke="#69baa8" stroke-width=".84"/>
+      <path d="M59 121 75 9l3-2-14 114zm22-111 15 112h-3L79 10z" fill="#6ebbaa" opacity=".4"/>
+      <path d="M63 119 77.5 8m2.5 2 12 110M75 9l6 1M74 18l7 .9M73 27l9 .8M72 36l10.8.6" stroke="#8accbc" stroke-width=".65"/>
+      <path d="M74 60h8l.5 3H73zm-4 30h16l-.4-4H70.7zm-2 20h20.5l-.5-4H68.5z" stroke="#62b4a1" fill="#1b524a" stroke-width=".65"/>
+      <path d="M57 118h42v4H57zm-3 5h48v4H54z" stroke="#61a998" stroke-width=".7" fill="#103a36"/>
+      <path d="M69 50 59 118m27-65 8 63" stroke="#5da994" stroke-width=".37"/>
+    </g>
+  </defs>
+  <g mask="url(#fade)">
+    <path fill="#53978d" opacity=".12" d="M0 103V86h5v-4h4v4h4v12h4V88h7v-6h1v-9h5v9h2v11h5v-6h6v12h7v-8h6v12h33V95h6v-6h5v-7h8v12h4v-9h5v-7h2v-6h3v6h1v16h5v-5h5v-6h5v5h4v-9h8v-5h2v-4h2v4h5v10h4v-6h7v12h4V75h5v17h9V78h7v-5h2v-8h3v8h2v14h2V74h5v8h3V70h5v7h3v8h3V68h3v-4h2v4h1v15h5V72h7v29z"/>
+    <path stroke="#73c0ad" stroke-width=".65" opacity=".24" d="M-3 101h66m29 0h81m32-1h41M-6 104h34m69-1h36m10 0h26m50-1h24M5 107h13m80-1h19m4 0h5m50 1h34m3-1h8m-91 4h13m4 0h15m32 1h20m11-2h25M4 117h23m10 0h7m57-3h36m5 0h4m12 1h40m4 0h11m3-1h13M1 121h9m7 1h29m58-1h15m4 0h37m6-1h4m9 1h39m5-1h7m-213 7h37m50-2h6m2 0h29m13 1h13m6 0h30m24 1h19M4 134h65m4-2h36m7 0h12m5-1h41m6 2h33"/>
+    <use href="#tower" transform="translate(153.1 41.44) scale(.44)" opacity=".57"/>
+    <path d="M222 81v16m3-16v16m-6 1h9M142 94v14m4-14v14m-6 1h9" stroke="#69b29d" stroke-width="1.7" opacity=".21"/>
+    <use href="#tower" opacity=".62"/>
+    <path d="m-6 104 252-27v2L-6 116Z" fill="#0d332f"/>
+    <path d="m-6 104 252-27v.8L-6 108Z" fill="url(#span)"/>
+    <path d="m-5 101 251-25M-5 104l251-27M-5 109l251-31M-5 115l251-36M-5 112l251-33.6" stroke="url(#span)" stroke-width=".86"/>
+    <path d="m-3 109 11 4 7-6 12 3 5-5 11 3 6-5 9 3 6-5 8 3 6-5 9 3 4-4 7 2 5-4 7 3 4-4 7 2 4-3 6 1 4-3 5 2 4-3 5 1 3-2 5 1 3-2 5 1 3-2 5 1" stroke="#73baa6" stroke-width=".6" opacity=".27"/>
+    <path stroke="#7ec8af" stroke-width="2.2" stroke-dasharray=".74 4.4" opacity=".32" d="m-5 103 251-26.5"/>
+    <g opacity=".85">
+      <use href="#lamp" transform="translate(11 100) scale(1.2)"/>
+      <use href="#lamp" transform="translate(51 96)"/>
+      <use href="#lamp" transform="translate(85 92.6) scale(.92)"/>
+      <use href="#lamp" transform="translate(114 89.7) scale(.86)"/>
+      <use href="#lamp" transform="translate(139 87.2) scale(.8)"/>
+      <use href="#lamp" transform="translate(160 85.1) scale(.74)"/>
+      <use href="#lamp" transform="translate(178 83.3) scale(.68)"/>
+      <use href="#lamp" transform="translate(193 81.8) scale(.62)"/>
+      <use href="#lamp" transform="translate(206 80.5) scale(.58)"/>
+      <use href="#lamp" transform="translate(217 79.4) scale(.54)"/>
+      <use href="#lamp" transform="translate(227 78.4) scale(.5)"/>
+      <use href="#lamp" transform="translate(235 77.6) scale(.48)"/>
+    </g>
+  </g>
+</svg>
