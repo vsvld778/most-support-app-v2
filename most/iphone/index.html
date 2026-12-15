@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f201f">
+  <meta name="description" content="Интерактивная демоверсия MOST в рамке iPhone 18 Pro Max. Выберите экран обмена, кошелька или истории сделок.">
+  <title>MOST · iPhone 18 Pro Max</title>
+  <link rel="icon" href="../../assets/logo-mark.webp">
+  <!-- Lucide icons. Copyright (c) 2026 Lucide Icons and Contributors. License included below. -->
+  <style>
+  :root {
+    color-scheme:dark;
+    --back:#0e1e1e;--glow:#163834;--panel:#162a2a;--panel2:#1b3231;--line:#2d4543;
+    --ink:#f0f6f1;--muted:#a0bcb2;--accent:#9fdfce;--gold:#dbb476;--chosen:#254940;
+    --hover:#1c3935;--screen:#101f20;--navfoot:#192c2d;
+    --shadow:0 18px 38px -12px #020e0d85,0 7px 12px -8px #051512a6;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  :root[data-theme="light"] {
+    color-scheme:light;
+    --back:#eef3f0;--glow:#dfece6;--panel:#fcfefc;--panel2:#f7faf8;--line:#d8e4de;
+    --ink:#163a37;--muted:#536d65;--accent:#126c65;--gold:#a97a31;--chosen:#e1f1e9;
+    --hover:#eef6f2;--screen:#f5f7f6;--navfoot:#fff;
+    --shadow:0 18px 44px -12px #143d3640,0 7px 12px -8px #05151255;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 68% 45%,var(--glow),transparent 60%),var(--back);color:var(--ink);font-size:15px;line-height:1.4}
+  h1,h2,h3,p{margin:0}
+  a,button,summary{font:inherit;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+  button{border:0;padding:0;background:transparent}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .ic{height:18px;width:18px;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .outer{width:min(100% - 48px,920px);margin:auto;padding:max(0px,env(safe-area-inset-top)) 0 max(17px,env(safe-area-inset-bottom))}
+  .toolbar,.identity,.actions,.direct,.appearance,.contents summary,.contents a,.titlebar{display:flex;align-items:center}
+  .toolbar{height:69px;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line)}
+  .identity{gap:9px;min-width:0}
+  .identity img{width:40px;height:42px;object-fit:contain;margin-left:-5px}
+  .identity h1{font-size:21px;letter-spacing:-.05em;line-height:1.12;font-weight:770}
+  .identity p{font-size:12px;letter-spacing:.005em;font-weight:480;color:var(--muted);margin-top:2px}
+  .actions{gap:9px}
+  .direct,.appearance{justify-content:center;gap:9px;background:var(--panel);height:39px;border-radius:12px;border:1px solid var(--line);transition:background .15s}
+  .direct{padding:0 14px;font-size:13px;font-weight:550}
+  .direct .ic{width:16px;height:16px}
+  .appearance{width:39px}
+  .direct:hover,.appearance:hover{background:var(--hover)}
+  .workspace{display:grid;grid-template-columns:271px minmax(0,1fr);gap:clamp(20px,4vw,55px);margin-top:18px;align-items:start}
+  .contents{min-width:0;border-radius:21px;background:var(--panel);border:1px solid var(--line);position:relative;z-index:3}
+  .contents summary{display:none;list-style:none}
+  .contents summary::-webkit-details-marker{display:none}
+  .contents nav{max-height:calc(100dvh - 110px);padding:14px 11px 13px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .titlebar{justify-content:space-between;padding:3px 9px 12px}
+  .titlebar h2{font-size:17px;line-height:1.28;font-weight:650;letter-spacing:-.025em}
+  .titlebar small{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .contents section+section{margin-top:9px;padding-top:10px;border-top:1px solid var(--line)}
+  .contents h3{font-size:12px;font-weight:580;color:var(--muted);margin:0 10px 5px}
+  .contents a{font-size:14px;line-height:1.25;letter-spacing:-.012em;gap:11px;border-radius:11px;min-height:clamp(32px,(100dvh - 323px)/18,42.4px);padding:7px 10px;position:relative}
+  .contents a .ic{width:17px;height:17px;color:var(--muted)}
+  .contents a:hover{background:var(--hover)}
+  .contents a[aria-current="page"]{background:var(--chosen);color:var(--accent);font-weight:600}
+  .contents a[aria-current="page"] .ic{color:inherit}
+  .contents a[aria-current="page"]::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:auto}
+  .stage{display:grid;justify-items:center;min-width:0}
+  .slot{position:relative;width:min(100%,365px);aspect-ratio:462/978}
+  .phone{position:absolute;top:0;left:0;width:462px;height:978px;transform-origin:0 0;transform:scale(.78);padding:11px;border-radius:63px;
+    background:linear-gradient(125deg,#71746e,#c2c1b8 8%,#5b605d 16%,#858b84 33%,#4f5552 67%,#adafa7 85%,#535751 95%);
+    box-shadow:var(--shadow),inset 0 0 0 1px #222c2b,inset 0 0 0 2px #fafbf463}
+  .phone::before{position:absolute;content:"";inset:4px;border:1px solid #131715;border-radius:59px;background:#070b0b;box-shadow:0 0 0 1px #0f16149c}
+  .rail{position:absolute;left:-2.7px;width:3.2px;border-radius:3px 0 0 3px;background:linear-gradient(to right,#434948,#a1a499 85%);box-shadow:inset 0 1px #ffffff54,0 1px 1px #0006}
+  .r1{top:172px;height:38px}.r2{top:244px;height:74px}.r3{top:338px;height:74px}
+  .r4,.r5{right:-2.7px;left:auto;transform:rotate(180deg)}
+  .r4{top:281px;height:112px}.r5{bottom:176px;height:61px}
+  .display{height:100%;border-radius:52px;overflow:hidden;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:55px minmax(0,1fr) 26px;background:var(--screen);box-shadow:0 0 0 1px #000}
+  .status,.indicators,.gesture{display:flex;align-items:center}
+  .status{padding:0 36px 0 47px;position:relative;justify-content:space-between;font-size:17px;line-height:1;font-weight:670;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+  .island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:112px;height:30px;border-radius:99px;background:#040606}
+  .island::after{content:"";display:block;position:absolute;right:10px;top:9px;width:11px;height:11px;border-radius:100%;background:radial-gradient(circle at 45% 35%,#1a2844,#090b11 53%,#080909);box-shadow:0 0 0 1px #0d1218}
+  .indicators{gap:7px}.indicators svg{display:block;fill:currentColor}
+  .gesture{justify-content:center;background:var(--navfoot)}
+  .gesture::before{content:"";display:block;background:currentColor;width:134px;height:5px;border-radius:5px}
+  iframe{display:block;width:100%;height:100%;min-height:0;min-width:0;border:0;background:var(--screen)}
+  .fallback{position:absolute;inset:0;display:grid;justify-items:center;align-content:center;text-align:center;gap:16px;padding:30px;background:var(--screen)}
+  .fallback[hidden]{display:none}
+  .fallback button{color:var(--accent);font-weight:600}
+  @media(min-width:701px) and (max-height:900px){
+    .contents a{min-height:clamp(29px,(100dvh - 290px)/18,34px);padding:6px 10px;font-size:13px}.contents section+section{margin-top:6px;padding-top:7px}
+    .contents nav{padding:12px 10px 10px}.contents h3{margin-bottom:3px}.titlebar{padding-bottom:9px}
+  }
+  @media(min-width:701px) and (max-height:812px){
+    .toolbar{height:58px}.workspace{margin-top:12px}
+    .contents nav{max-height:calc(100dvh - 93px);padding-block:8px}.contents h3{margin-bottom:2px}
+    .titlebar{padding-block:1px 5px}
+    .contents a{min-height:clamp(27px,(100dvh - 261px)/18,30.5px);padding:5px 10px}.contents section+section{margin-top:4px;padding-top:5px}
+  }
+  @media(max-width:840px) and (min-width:701px){.outer{width:calc(100% - 36px)}.workspace{grid-template-columns:238px minmax(0,1fr);gap:22px}}
+  @media(max-width:700px){
+    .outer{width:min(100% - 24px,465px);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+    .toolbar{height:61px;gap:6px}.identity{gap:5px}.identity h1{font-size:18px}.identity p{font-size:11px}.identity img{width:32px;height:37px;margin-left:-3px}
+    .actions{gap:6px}.direct,.appearance{height:36px}.appearance{width:36px}.direct{padding:0 10px;gap:6px;font-size:12px}
+    .workspace{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
+    .contents{border-radius:13px}.contents summary{display:flex;min-height:42px;padding:7px 12px;gap:8px;font-size:13px;font-weight:610}
+    .contents summary strong{margin-left:auto;font-size:12px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;min-width:0}
+    .contents summary svg:last-child{width:15px;height:15px}
+    .contents[open] summary svg:last-child{transform:rotate(180deg)}
+    .contents nav{position:absolute;top:calc(100% + 6px);left:-1px;right:-1px;max-height:min(66dvh,580px);border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 42px #0715144d;scrollbar-width:thin}
+    .titlebar{display:none}.contents a{min-height:42px}
+    .contents summary span{white-space:nowrap}
+  }
+  @media(max-width:365px){.identity p{font-size:10px}.identity img{width:26px}.direct .long{display:none}.direct{padding:0 8px}}
+  </style>
+</head>
+<body>
+<main class="outer">
+  <header class="toolbar">
+    <div class="identity"><img src="../../assets/logo-mark.webp" alt="" width="40" height="42"><div><h1>MOST</h1><p>iPhone 18 Pro Max</p></div></div>
+    <div class="actions">
+      <button type="button" class="appearance" aria-label="Светлая тема"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <a class="direct" href="../#exchange"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span><span class="long">Открыть </span>без рамки</span></a>
+    </div>
+  </header>
+  <div class="workspace">
+    <details class="contents" open>
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg><span>Экраны</span><strong id="selection"></strong><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <nav aria-label="Экраны MOST">
+        <div class="titlebar"><h2>Экраны приложения</h2><small id="count"></small></div>
+        <section><h3>Обмен USDT</h3>
+<a href="#exchange" data-page="exchange"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></svg>Купить USDT</a>
+<a href="#sell" data-page="exchange"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>Продать USDT</a>
+<a href="#chart" data-page="exchange"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7"/></svg>График курса</a>
+<a href="#offers" data-page="exchange"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg>Предложения</a>
+<a href="#filters" data-page="exchange"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg>Фильтры</a>
+</section>
+<section><h3>Сделки и объявления</h3>
+<a href="#deals" data-page="deals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg>Мои сделки</a>
+<a href="#details" data-page="deals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.3 16.3 15 18"/></svg>Детали сделки</a>
+<a href="#ads" data-page="ads"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Мои объявления</a>
+<a href="#new-ad" data-page="ads"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Создать объявление</a>
+</section>
+<section><h3>Кошелёк</h3>
+<a href="#wallet" data-page="wallet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Балансы</a>
+<a href="#topup" data-page="wallet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>Пополнить счёт</a>
+<a href="#withdraw" data-page="wallet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 9-6-6-6 6"/><path d="M12 3v14"/><path d="M5 21h14"/></svg>Вывести средства</a>
+<a href="#history" data-page="wallet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>История операций</a>
+</section>
+<section><h3>Кабинет и помощь</h3>
+<a href="#profile" data-page="exchange"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Профиль</a>
+<a href="#notifications" data-page="exchange"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>Уведомления</a>
+<a href="#about" data-page="about"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>О платформе</a>
+<a href="#guide" data-page="about"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>Как это работает</a>
+<a href="#rules" data-page="about"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Условия и тарифы</a>
+</section>
+      </nav>
+    </details>
+    <section class="stage" aria-label="iPhone 18 Pro Max">
+      <div class="slot">
+        <div class="phone">
+          <i class="rail r1"></i><i class="rail r2"></i><i class="rail r3"></i><i class="rail r4"></i><i class="rail r5"></i>
+          <div class="display">
+            <div class="status" aria-hidden="true">
+              <span>9:41</span><span class="island"></span>
+              <span class="indicators">
+                <svg width="19" height="13" viewBox="0 0 19 13"><rect y="8" width="3.5" height="5" rx="1"/><rect x="5" y="5.5" width="3.5" height="7.5" rx="1"/><rect x="10" y="3" width="3.5" height="10" rx="1"/><rect x="15" width="3.5" height="13" rx="1"/></svg>
+                <svg width="18" height="14" viewBox="0 0 18 14"><path d="M0 3.8a13 13 0 0 1 18 0L15.8 6A9.9 9.9 0 0 0 2.2 6Zm3.4 3.6a8.1 8.1 0 0 1 11.2 0l-2.2 2.2a5 5 0 0 0-6.8 0Zm3.3 3.6a3.4 3.4 0 0 1 4.6 0L9 13.6Z"/></svg>
+                <svg width="26" height="13" viewBox="0 0 26 13"><rect x=".6" y=".6" width="22" height="11.8" rx="3.5" stroke="currentColor" stroke-width="1.1" opacity=".52" fill="none"/><rect x="2.2" y="2.3" width="18.75" height="8.4" rx="2"/><path d="M24 4.2q3.7 2.2 0 4.6Z" opacity=".6"/></svg>
+              </span>
+            </div>
+            <iframe title="MOST — мобильная версия"></iframe>
+            <div class="gesture" aria-hidden="true"></div>
+            <section class="fallback" hidden><p>Не удалось загрузить MOST.</p><button type="button">Повторить загрузку</button><a href="../">Открыть без рамки</a></section>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<template id="light"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></template>
+<template id="dark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></template>
+<template id="mobile-layout">
+  <style>
+    html,body,dialog,.scrollseg{scrollbar-width:none}
+    ::-webkit-scrollbar{display:none}
+    html{scroll-padding-top:76px;overscroll-behavior:none}
+    body{overscroll-behavior:none}
+    #mobile{box-shadow:none;padding-bottom:4px}
+    #header .top{min-height:62px}
+    .heading{margin:17px 0 15px}
+    .dashboard{gap:14px}
+    .chart{min-height:264px}
+    .calc{gap:12px}
+    .amount{padding-block:10px}
+    .chart .expand{display:flex}
+    .periods button{padding-inline:6px}
+    .charttop>.between{gap:6px}
+    .charttop .pair{font-size:14px;gap:7px}
+    .market,.tablebox{scroll-margin-top:2px}
+    .expanded .chart{height:79dvh}
+    :root:has(dialog[open]) #mobile{visibility:hidden}
+  </style>
+</template>
+<script>
+'use strict';
+const get=q=>document.querySelector(q);
+const root=document.documentElement;
+const frame=get('iframe'), menu=get('.contents'), phone=get('.phone'), slot=get('.slot');
+const small=matchMedia('(max-width:700px)');
+const links=new Map([...menu.querySelectorAll('nav a')].map(a=>[a.hash.slice(1),a]));
+const route=()=>links.has(location.hash.slice(1))?location.hash.slice(1):'exchange';
+let doc, win, monitor, current='', ready=false, navigating=false;
+function fit(){
+  const stage=get('.stage');
+  const height=document.documentElement.clientHeight-stage.getBoundingClientRect().top-window.scrollY-(small.matches?14:21);
+  const scale=Math.min(1,(stage.clientWidth-8)/phone.offsetWidth,Math.max(.57,height/phone.offsetHeight));
+  slot.style.width=phone.offsetWidth*scale+'px';
+  slot.style.height=phone.offsetHeight*scale+'px';
+  phone.style.transform='scale('+scale+')';
+}
+function responsive(){
+  menu.open=!small.matches;
+  fit();
+}
+function theme(t){
+  const dark=t!=='light';
+  const key=dark?'dark':'light';
+  if(root.dataset.theme!==key)root.dataset.theme=key;
+  const control=get('.appearance');
+  control.title=dark?'Светлая тема':'Тёмная тема';
+  control.setAttribute('aria-label',control.title);
+  control.replaceChildren(get(dark?'#light':'#dark').content.cloneNode(true));
+  get('[name="theme-color"]').content=dark?'#0e1e1e':'#eef3f0';
+}
+function select(key,fromApp=false){
+  const link=links.get(key);
+  if(!link)return;
+  current=key;
+  links.forEach(a=>{
+    if(link===a)a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+  get('.direct').href='../#'+link.dataset.page;
+  get('#selection').textContent=link.textContent.trim();
+  document.title='MOST · '+link.textContent.trim()+' · iPhone 18 Pro Max';
+  if(fromApp&&location.hash!==link.hash)history.replaceState(null,'',link.hash);
+  if(menu.open&&!small.matches){
+    const box=menu.querySelector('nav'),navBox=box.getBoundingClientRect(),item=link.getBoundingClientRect();
+    if(item.top<navBox.top+4)box.scrollTop+=item.top-navBox.top-16;
+    if(item.bottom>navBox.bottom-4)box.scrollTop+=item.bottom-navBox.bottom+16;
+  }
+}
+function moveTo(el){
+  if(!el)return;
+  const top=(doc.querySelector('#header')?.offsetHeight||0)+12;
+  win.scrollTo(0,win.scrollY+el.getBoundingClientRect().top-top);
+}
+function inView(el){
+  return el&&win.scrollY>10&&el.getBoundingClientRect().top<=(doc.querySelector('#header')?.offsetHeight||0)+68;
+}
+// Open only views, never submit an order or move any funds from the menu.
+function show(key){
+  select(key);
+  if(!ready)return;
+  const target=links.get(key).dataset.page;
+  navigating=true;
+  try {
+    win.closeDialog();
+    win.history.replaceState(null,'','#'+target);
+    win.render();
+    win.scrollTo(0,0);
+    switch(key){
+      case 'exchange': case 'sell':
+        win.run('side',key==='sell'?'sell':'buy');break;
+      case 'chart':win.run('chart');break;
+      case 'offers':moveTo(doc.querySelector('#market'));break;
+      case 'filters':moveTo(doc.querySelector('#market'));win.run('filters');break;
+      case 'details':{
+        const row=doc.querySelector('#dealRows [data-act="deal"]');
+        if(row)win.run('deal',row.dataset.id);
+        else {const search=doc.querySelector('#dealSearch');search.value='';search.dispatchEvent(new win.Event('input',{bubbles:true}));
+          win.run('dealTab','all');const first=doc.querySelector('#dealRows [data-act="deal"]');
+          if(first)win.run('deal',first.dataset.id);else select('deals',true);}
+        break;
+      }
+      case 'new-ad':win.run('newAd');break;
+      case 'topup':case 'withdraw':win.run(key==='topup'?'deposit':'withdraw','RUB');break;
+      case 'history':moveTo(doc.querySelector('.ledger')?.closest('section'));break;
+      case 'notifications':win.run('alerts');break;
+      case 'guide':case 'rules':case 'profile':win.run(key);break;
+    }
+  }finally{navigating=false}
+}
+function sync(){
+  if(!ready||navigating)return;
+  let key=win.location.hash.slice(1)||'exchange';
+  const dlg=doc.querySelector('dialog[open]');
+  if(dlg){
+    const heading=dlg.querySelector('#dialogTitle')?.textContent||'';
+    if(dlg.querySelector('[name="orderRub"]'))key='offers';
+    else if(dlg.querySelector('.pill')||heading==='Отменить сделку?')key='details';
+    else if(heading.startsWith('Пополнение'))key='topup';
+    else if(heading.startsWith('Вывод'))key='withdraw';
+    else key=({'График USDT / RUB':'chart','Фильтры':'filters','Создать объявление':'new-ad',
+      'Профиль':'profile','Уведомления':'notifications','Демо-режим':'about','Условия и тарифы':'rules',
+      'Как это работает':'guide','Демонстрационный вход':'about','Сбросить тестовые данные?':'profile'})[heading]||key;
+  }else if(key==='exchange'){
+    if(inView(doc.querySelector('#market')))key='offers';
+    else if(doc.querySelector('[data-act="side"][data-id="sell"][aria-pressed="true"]'))key='sell';
+  }else if(key==='wallet'&&inView(doc.querySelector('.ledger')?.closest('section')))key='history';
+  if(key!==current&&links.has(key))select(key,true);
+}
+function attach(){
+  ready=false;
+  monitor?.disconnect();
+  try {
+    win=frame.contentWindow;doc=frame.contentDocument;
+    if(!doc||win.location.href==='about:blank')return;
+    if(!doc.querySelector('#mobile a')||typeof win.run!=='function')throw Error('App unavailable');
+    const custom=doc.importNode(get('#mobile-layout').content,true);
+    doc.head.append(custom);
+    theme(doc.documentElement.dataset.theme);
+    let pending=0;
+    const schedule=()=>{if(!pending)pending=requestAnimationFrame(()=>{pending=0;sync()})};
+    monitor=new MutationObserver(changes=>{
+      if(changes.some(c=>c.attributeName==='data-theme'))theme(doc.documentElement.dataset.theme);
+      schedule();
+    });
+    monitor.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme']});
+    monitor.observe(doc.getElementById('modal'),{attributes:true,attributeFilter:['open'],childList:true});
+    win.addEventListener('hashchange',schedule);
+    win.addEventListener('scroll',schedule,{passive:true});
+    doc.addEventListener('click',schedule);
+    get('.fallback').hidden=true;
+    ready=true;
+    show(route());
+  }catch(e){get('.fallback').hidden=false}
+}
+function loadApp(){
+  ready=false;
+  frame.src='../#'+links.get(route()).dataset.page;
+}
+menu.addEventListener('click',event=>{
+  const link=event.target.closest('nav a');
+  if(!link||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(small.matches)menu.open=false;
+  const key=link.hash.slice(1);
+  if(location.hash!==link.hash)history.pushState(null,'',link.hash);
+  show(key);
+});
+menu.addEventListener('toggle',()=>{
+  if(!small.matches&&!menu.open)menu.open=true;
+  if(small.matches&&menu.open){
+    const active=links.get(current);
+    const holder=menu.querySelector('nav');
+    if(active)holder.scrollTop=active.offsetTop-holder.clientHeight/2;
+  }
+});
+document.addEventListener('pointerdown',e=>{if(small.matches&&!menu.contains(e.target))menu.open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&small.matches)menu.open=false});
+window.addEventListener('blur',()=>{if(small.matches&&document.activeElement===frame)menu.open=false});
+get('.appearance').addEventListener('click',()=>{if(ready)win.run('theme')});
+get('.fallback button').addEventListener('click',()=>{get('.fallback').hidden=true;frame.src='../?retry='+Date.now()+'#'+links.get(route()).dataset.page});
+get('#count').textContent=links.size;
+try{theme(localStorage.getItem('most.demo.theme'))}catch{theme('dark')}
+responsive();
+small.addEventListener('change',responsive);
+window.addEventListener('resize',fit);
+window.addEventListener('hashchange',()=>show(route()));
+frame.addEventListener('load',attach);
+select(route());
+loadApp();
+
+</script>
+<!-- ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ -->
+</body>
+</html>
